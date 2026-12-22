@@ -1,14 +1,15 @@
-# Fener Sıçrayışı
+# Fener Nöbeti
 
-Tek elle oynanan, dikey zıplama ve koleksiyon oyunu (test sürümü).
+Tek elle oynanan, hayatta kalma ve koleksiyon oyunu (test sürümü).
 
 ## Çalıştırma
 `index.html` dosyasını tarayıcıda aç, ya da `python3 -m http.server` ile sunup telefondan bağlan.
 
 ## Oynanış
-- Platformdayken parmağını aşağı çek, nişan al, bırak.
-- Havadayken ekranın sağına/soluna dokun: yana hamle.
-- Platformun ortasına inmek seri bonusu verir. Alttan yükselen sise yakalanma.
+- Parmağını ekranın herhangi bir yerinde sürükle: fener o yöne yürür.
+- Fener en yakın gölgeye kendiliğinden ateş eder.
+- Yeşil ışıkları topla, seviye atla, üç gelişimden birini seç.
+- Her dakika büyük bir gölge gelir.
 
 ## Ekonomi
 | Kaynak | Nasıl kazanılır | Ne alır |

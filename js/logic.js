@@ -11,7 +11,7 @@
       owned: { kivil: true }, equipped: 'kivil',
       pity: { epic: 0, legend: 0 }, vitrin: [], vitrinNo: 0,
       xp: 0, premium: false, claimed: {}, best: 0,
-      daily: { day: '', runs: 0, meters: 0, stars: 0, claimed: {} },
+      daily: { day: '', runs: 0, secs: 0, stars: 0, claimed: {} },
       spend: { month: '', total: 0, limit: 500, log: [] },
     };
   }
@@ -99,21 +99,21 @@
 
   const MISSIONS = [
     { id: 'runs', ad: '3 tur oyna', goal: 3, gems: 10 },
-    { id: 'meters', ad: 'Toplam 150 m tırman', goal: 150, gems: 15 },
+    { id: 'secs', ad: 'Toplam 3 dakika dayan', goal: 180, gems: 15 },
     { id: 'stars', ad: '40 yıldız topla', goal: 40, gems: 15 },
   ];
 
   function rollDay(s, day) {
-    if (s.daily.day !== day) s.daily = { day, runs: 0, meters: 0, stars: 0, claimed: {} };
+    if (s.daily.day !== day) s.daily = { day, runs: 0, secs: 0, stars: 0, claimed: {} };
   }
 
-  function finishRun(s, meters, stars, day) {
+  function finishRun(s, seconds, stars, day) {
     rollDay(s, day);
     s.stars += stars;
-    s.best = Math.max(s.best, meters);
-    s.xp += meters + stars;
+    s.best = Math.max(s.best, seconds);
+    s.xp += seconds + stars;
     s.daily.runs++;
-    s.daily.meters += meters;
+    s.daily.secs += seconds;
     s.daily.stars += stars;
   }
 

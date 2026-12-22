@@ -64,6 +64,6 @@ test('sezon ve görev ödülü iki kez alınamaz', () => {
   assert.ok(L.claimPass(s, 1, 'free'));
   assert.strictEqual(L.claimPass(s, 1, 'free'), null);
   assert.strictEqual(L.claimPass(s, 1, 'premium'), null);
-  assert.strictEqual(L.claimMission(s, 'stars'), true);
-  assert.strictEqual(L.claimMission(s, 'stars'), false);
+  assert.strictEqual(L.claimMission(s, 'secs'), true);
+  assert.strictEqual(L.claimMission(s, 'secs'), false);
 });

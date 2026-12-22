@@ -15,45 +15,38 @@ const assert = require('assert');
   await page.screenshot({ path: `${out}/menu.png` });
   await page.click('[data-a="play"]');
 
-  // Gerçek parmak hareketiyle zıpla
-  const drag = async (dx, dy) => {
-    await page.mouse.move(195, 500); await page.mouse.down();
-    await page.mouse.move(195 + dx, 500 + dy, { steps: 4 });
-  };
-  await drag(20, 100);
-  await page.screenshot({ path: `${out}/aim.png` });
+  // Gerçek parmak hareketiyle yürü
+  const at = () => page.evaluate(() => ({ x: __test.game.run.p.x, y: __test.game.run.p.y }));
+  const from = await at();
+  await page.mouse.move(195, 600); await page.mouse.down();
+  await page.mouse.move(260, 600, { steps: 4 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${out}/move.png` });
   await page.mouse.up();
-  await page.waitForTimeout(150);
-  assert.strictEqual(await page.evaluate(() => __test.game.run.p.on), null, 'zıplamadı');
+  assert.ok((await at()).x > from.x + 20, 'hareket etmedi');
 
-  // Basit bot: üstteki platforma nişan alıp tırmanır
-  for (let i = 0; i < 25; i++) {
-    await page.waitForFunction(() => !__test.game.run || __test.game.run.over || __test.game.run.p.on, null, { timeout: 8000 });
-    const aim = await page.evaluate(() => {
+  // Hızlı ileri sarma: yerinde durup gelişim seçerek 70 saniye
+  await page.evaluate(() => { __test.game.run.p.hp = 999; });
+  for (let i = 0; i < 80; i++) {
+    const t = await page.evaluate(() => {
       const r = __test.game.run;
-      if (r.over) return null;
-      const p = r.p, G = 1400;
-      const t = r.plats.filter((q) => !q.gone && q.y < p.y - 30 && q.y > p.y - 210).sort((a, b) => b.y - a.y)[0];
-      if (!t) return null;
-      const h = p.y + 13 - t.y, vy = -Math.sqrt(2 * G * (h + 45));
-      const time = (-vy + Math.sqrt(vy * vy - 2 * G * h)) / G;
-      const vx = (t.x + t.vx * time - p.x) / time;
-      const k = document.getElementById('c').getBoundingClientRect().width / 360;
-      return { dx: (-vx / (7.8 * 0.7)) * k, dy: (-vy / 7.8) * k };
+      r.drops.forEach((d) => { d.x = r.p.x; d.y = r.p.y; }); // toplamayı taklit et
+      __test.game.tick(5); return r.t;
     });
-    if (!aim) break;
-    await drag(aim.dx, aim.dy); await page.mouse.up();
-    await page.waitForTimeout(80);
+    if (await page.$('[data-a="pick"]')) await page.click('[data-a="pick"] >> nth=0');
+    if (t > 70) break;
   }
-  const meters = await page.evaluate(() => __test.game.run.meters);
+  await page.waitForTimeout(150);
+  if (await page.$('[data-a="pick"]')) await page.click('[data-a="pick"] >> nth=0');
+  const stats = await page.evaluate(() => ({ t: Math.floor(__test.game.run.t), lv: __test.game.run.level, stars: __test.game.run.got }));
   await page.screenshot({ path: `${out}/play.png` });
-  assert.ok(meters > 10, `bot yalnızca ${meters} m çıktı`);
+  assert.ok(stats.t >= 70 && stats.lv > 1, JSON.stringify(stats));
 
-  // Düşür, reklamla devam et, bitir
-  const fall = () => page.evaluate(() => { const r = __test.game.run; r.shields = 0; r.p.on = null; r.p.y = r.cam + 5000; });
-  if (!(await page.evaluate(() => __test.game.run.over))) await fall();
+  // Yenil, reklamla devam et, tekrar yenil
+  const die = () => page.evaluate(() => { const r = __test.game.run; r.p.hp = 0; __test.game.tick(0.02); });
+  await die();
   await page.click('[data-a="ad"]'); await page.click('[data-a="done"]');
-  await fall();
+  await die();
   await page.click('[data-a="menu"]');
 
   await page.click('[data-a="gacha"]'); await page.click('[data-a="open"]'); await page.click('[data-a="back"]'); await page.click('[data-a="home"]');
@@ -67,6 +60,6 @@ const assert = require('assert');
   assert.strictEqual(await page.evaluate(() => __test.state.gems), before + 120);
 
   assert.deepStrictEqual(errors, []);
-  console.log(`Tamam: bot ${meters} m tırmandı, tüm ekranlar açıldı, hata yok.`);
+  console.log(`Tamam: ${JSON.stringify(stats)}, tüm ekranlar açıldı, hata yok.`);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

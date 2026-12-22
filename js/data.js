@@ -5,25 +5,25 @@
     epic:   { ad: 'Destansı', odds: 7, dust: 60, craft: 500 },
     legend: { ad: 'Efsane', odds: 1, dust: 200, craft: 1500 },
   };
-  // perk: air = havada ek hamle, aim = uzun nişan çizgisi, magnet = yıldız çeker,
-  // fog = sis yavaşlar, star = yıldız bonusu, shield = bir düşüşten kurtarır
+  // perk: multi = ek kıvılcım, range = menzil, magnet = toplama alanı,
+  // slow = gölgeler yavaşlar, star = yıldız bonusu, shield = ek can
   const C = (id, ad, rarity, color, perk, value, not) => ({ id, ad, rarity, color, perk, value, not });
   const CHARS = [
     C('kivil', 'Kıvıl', 'common', '#ffd76a', null, 0, 'Başlangıç feneri'),
-    C('yosun', 'Yosun', 'common', '#8be08b', 'magnet', 30, 'Yıldızları hafif çeker'),
+    C('yosun', 'Yosun', 'common', '#8be08b', 'magnet', 30, 'Uzaktan toplar'),
     C('tugla', 'Tuğla', 'common', '#ff9a76', 'star', 0.1, '+%10 yıldız'),
-    C('damla', 'Damla', 'common', '#7fd4ff', 'fog', 0.9, 'Sis %10 yavaş'),
-    C('pamuk', 'Pamuk', 'common', '#f4f1ff', 'aim', 1.25, 'Nişan çizgisi uzun'),
+    C('damla', 'Damla', 'common', '#7fd4ff', 'slow', 0.93, 'Gölgeler %7 yavaş'),
+    C('pamuk', 'Pamuk', 'common', '#f4f1ff', 'range', 1.15, 'Menzil +%15'),
     C('simit', 'Simit', 'common', '#e8a54b', 'star', 0.1, '+%10 yıldız'),
-    C('poyraz', 'Poyraz', 'rare', '#6ff0e0', 'fog', 0.8, 'Sis %20 yavaş'),
+    C('poyraz', 'Poyraz', 'rare', '#6ff0e0', 'slow', 0.87, 'Gölgeler %13 yavaş'),
     C('nar', 'Nar', 'rare', '#ff5d73', 'star', 0.2, '+%20 yıldız'),
-    C('mirket', 'Mırnav', 'rare', '#c9a7ff', 'magnet', 55, 'Güçlü mıknatıs'),
-    C('cini', 'Çini', 'rare', '#4aa8ff', 'aim', 1.5, 'Çok uzun nişan'),
-    C('lodos', 'Lodos', 'epic', '#ff8ad8', 'air', 2, 'Havada 2 hamle'),
-    C('kehribar', 'Kehribar', 'epic', '#ffb02e', 'shield', 1, 'Bir düşüşten kurtarır'),
+    C('mirket', 'Mırnav', 'rare', '#c9a7ff', 'magnet', 60, 'Güçlü çekim'),
+    C('cini', 'Çini', 'rare', '#4aa8ff', 'range', 1.3, 'Menzil +%30'),
+    C('lodos', 'Lodos', 'epic', '#ff8ad8', 'multi', 1, '+1 kıvılcım'),
+    C('kehribar', 'Kehribar', 'epic', '#ffb02e', 'shield', 1, '+1 can'),
     C('zumrut', 'Zümrüt', 'epic', '#35d68a', 'star', 0.35, '+%35 yıldız'),
-    C('anka', 'Anka', 'legend', '#ff6a2b', 'shield', 2, 'İki düşüşten kurtarır'),
-    C('ay', 'Ay Dede', 'legend', '#fff2b8', 'air', 2, 'Havada 2 hamle'),
+    C('anka', 'Anka', 'legend', '#ff6a2b', 'shield', 2, '+2 can'),
+    C('ay', 'Ay Dede', 'legend', '#fff2b8', 'multi', 1, '+1 kıvılcım'),
   ];
   const GEM_PACKS = [
     { id: 'p1', gems: 120, tl: 39.99 },

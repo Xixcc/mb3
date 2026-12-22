@@ -1,5 +1,5 @@
 (function () {
-  const D = DATA, L = LOGIC, KEY = 'fener-sicrayisi-v1';
+  const D = DATA, L = LOGIC, KEY = 'fener-nobeti-v1';
   const $ = (id) => document.getElementById(id);
   const screen = $('screen');
   let S = L.newState();
@@ -8,6 +8,8 @@
   const today = () => new Date().toLocaleDateString('sv-SE');
   const month = () => today().slice(0, 7);
   const tl = (n) => n.toFixed(2).replace('.', ',') + ' TL';
+
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   let toastTimer;
   function toast(msg) {
@@ -18,10 +20,16 @@
   }
 
   const game = GAME.createGame($('c'), {
-    hud(m, stars, combo) {
-      $('h-height').textContent = m + ' m';
+    hud(secs, stars, level, hp, progress) {
+      $('h-time').textContent = clock(secs);
+      $('h-hp').textContent = '♥'.repeat(Math.max(0, Math.min(6, hp)));
       $('h-stars').textContent = '★ ' + stars;
-      $('h-combo').textContent = combo > 1 ? `Tam isabet x${combo}` : '';
+      $('h-level').textContent = 'Sv ' + level;
+      $('h-bar').style.width = Math.min(100, progress * 100) + '%';
+    },
+    levelUp(choices) {
+      show(`<h2>Işık güçlendi</h2>${choices.map((u) => `<div class="row"><button data-a="pick" data-v="${u.id}">${u.ad} · ${u.not}</button></div>`).join('')}`,
+        { pick(id) { screen.innerHTML = ''; game.choose(id); } });
     },
     message: toast,
     over: showOver,
@@ -63,8 +71,8 @@
     if (!S.ageBand) return ageGate();
     L.rollDay(S, today());
     const c = L.byId[S.equipped];
-    show(`<h1>Fener Sıçrayışı</h1><p>En iyi: ${S.best} m · Fenerin: ${c.ad}</p>${wallet()}
-      <button class="main" data-a="play">Zıpla</button>
+    show(`<h1>Fener Nöbeti</h1><p>En iyi: ${clock(S.best)} · Fenerin: ${c.ad}</p>${wallet()}
+      <button class="main" data-a="play">Nöbete başla</button>
       <div class="row"><button data-a="gacha">Kapsül</button><button data-a="vitrin">Vitrin</button><button data-a="coll">Fenerler</button></div>
       <div class="row"><button data-a="tasks">Görev</button><button data-a="pass">Sezon</button><button data-a="shop">Mağaza</button></div>
       <div class="row"><button data-a="info">Oranlar ve haklar</button></div>`,
@@ -87,13 +95,13 @@
   function end(r) {
     if (banked) return;
     banked = true;
-    L.finishRun(S, r.meters, r.stars, today()); save();
+    L.finishRun(S, r.seconds, r.stars, today()); save();
   }
 
   function showOver(r) {
     banked = false;
     const canAd = r.canRevive && S.ageBand !== 'child';
-    show(`<h2>${r.meters} m tırmandın</h2><p>★ ${r.stars} yıldız topladın.</p>
+    show(`<h2>${clock(r.seconds)} dayandın</h2><p>★ ${r.stars} yıldız topladın.</p>
       ${canAd ? '<button class="main" data-a="ad">Reklam izle, devam et</button>' : ''}
       <div class="row"><button data-a="again">Tekrar</button><button data-a="menu">Menü</button></div>`,
     {
@@ -152,7 +160,7 @@
   function tasks() {
     L.rollDay(S, today());
     page('Günlük görevler', L.MISSIONS.map((m) => {
-      const have = Math.min(m.goal, S.daily[m.id]), done = S.daily.claimed[m.id];
+      const have = Math.min(m.goal, S.daily[m.id] || 0), done = S.daily.claimed[m.id];
       return `<div class="card"><div class="grow"><b>${m.ad}</b><small>${have}/${m.goal} · 💎 ${m.gems}</small></div>
         <button data-a="claim" data-v="${m.id}" ${done || have < m.goal ? 'disabled' : ''}>${done ? 'Alındı' : 'Al'}</button></div>`;
     }).join(''), { claim(id) { if (L.claimMission(S, id)) { save(); tasks(); } } });
