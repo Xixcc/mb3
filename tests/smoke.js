@@ -52,6 +52,8 @@ const assert = require('assert');
   await page.click('[data-a="gacha"]'); await page.click('[data-a="open"]'); await page.click('[data-a="back"]'); await page.click('[data-a="home"]');
   await page.click('[data-a="vitrin"]');
   await page.screenshot({ path: `${out}/vitrin.png` });
+  const shown = await page.$$eval('.panel canvas[data-c]', (list) => list.map((c) => c.dataset.c));
+  assert.deepStrictEqual(shown, await page.evaluate(() => __test.state.vitrin), 'gösterilen sıra kutuyla aynı değil');
   await page.click('[data-a="buy"]'); await page.click('[data-a="back"]'); await page.click('[data-a="home"]');
   for (const a of ['coll', 'tasks', 'pass', 'info']) { await page.click(`[data-a="${a}"]`); await page.click('[data-a="home"]'); }
   await page.click('[data-a="shop"]');

@@ -15,7 +15,7 @@ Tek elle oynanan, hayatta kalma ve koleksiyon oyunu (test sürümü).
 | Kaynak | Nasıl kazanılır | Ne alır |
 |---|---|---|
 | ★ Yıldız | Yalnızca oynayarak | Yıldız Kapsülü (rastgele, oranlar açık, garantili) |
-| 💎 Elmas | Satın alma, görev, sezon | Açık Vitrin (sıradaki parça görünür) |
+| 💎 Elmas | Satın alma, görev, sezon | Açık Vitrin (kutunun tüm sırası görünür) |
 | ✨ Toz | Tekrar çıkan fener, sezon | İstediğin feneri doğrudan üretme |
 
 ## Testler

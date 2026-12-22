@@ -134,11 +134,11 @@
     const [next, ...rest] = S.vitrin;
     const c = L.byId[next];
     const state = (id) => (S.owned[id] ? `sende var → ${D.RARITY[L.byId[id].rarity].dust} toz` : L.byId[id].not);
-    const list = rest.map((id) => L.byId[id].ad).sort((a, b) => a.localeCompare(b, 'tr'));
-    page(`Açık Vitrin #${S.vitrinNo}`, `<p>Şans yok: <b>ne alacağını ödemeden önce görürsün.</b></p>
+    const queue = rest.map((id, i) => charCard(L.byId[id], `${i + 2}. sırada · ${state(id)}`)).join('');
+    page(`Açık Vitrin #${S.vitrinNo}`, `<p>Şans yok: <b>kutunun tamamını ve sırasını ödemeden önce görürsün.</b></p>
       <h3>Sıradaki</h3>${charCard(c, state(next))}
       <button class="main" data-a="buy" ${S.gems < D.VITRIN_PRICE ? 'disabled' : ''}>${c.ad} al · 💎 ${D.VITRIN_PRICE}</button>
-      <h3>Kutuda kalanlar (${rest.length}, sırası gizli)</h3><p>${list.join(', ') || 'Bu son parça.'}</p>`,
+      <h3>Sonra gelecekler (${rest.length}), bu sırayla</h3>${queue || '<p>Bu son parça.</p>'}`,
     { buy() { const r = L.buyVitrin(S); if (r) { save(); reveal(r, vitrin); } } });
     icons();
   }

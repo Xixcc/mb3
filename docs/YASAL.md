@@ -16,13 +16,13 @@ Yayından önce bir bilişim hukuku avukatı ve mali müşavirle doğrulatılmal
 | Karar | Amaç |
 |---|---|
 | Rastgele kapsül yalnızca oynayarak kazanılan yıldızla | Ücret + şans birleşmesin |
-| Elmasla alınan parça önceden görünür | Satın alma anında şans olmasın |
+| Vitrin kutusunun tüm sırası önceden görünür | Satın alma anında şans olmasın |
 | Takas, devir, paraya çevirme yok | Ödülün parasal değeri olmasın |
 | Oranlar ve garanti ekranda | Şeffaflık |
 | Yaş grubu, 13 altına satış ve reklam yok, aylık sınır | Çocuk koruması |
 
-**Açık risk:** Açık Vitrin'de ödeme yapınca sonraki parça da açılır. Kutu içeriği listeli ve
-alınan parça belli olsa da avukat bunun şans unsuru sayılıp sayılmayacağını değerlendirmeli.
+**Açık risk:** Kutu bitince gelen yeni kutunun içeriği, son parça alınmadan bilinmez.
+Avukat bunu ve genel olarak Vitrin modelini değerlendirmeli.
 
 ## Key-Drop karşılaştırması
 Arama özetlerine göre Türkiye'de: erişim engeli (14 Şubat 2025, bir hafta sonra kaldırıldı),
