@@ -32,8 +32,21 @@ const assert = require('assert');
   for (let i = 0; i < 3; i++) await visit('tree', 3);
   await page.waitForTimeout(100);
   await page.screenshot({ path: `${out}/orman.png` });
+  // Atılma: ileri fırlar, sonra bekleme süresi var
+  const x1 = await at();
+  await page.click('[data-a="dash"]');
+  await page.waitForTimeout(250);
+  assert.ok(Math.abs((await at()) - x1) > 30, 'atılmadı');
+  assert.strictEqual(await page.evaluate(() => __test.world.dash()), false, 'bekleme süresi yok');
+  // Dokun-yürü
+  const goal = await page.evaluate(() => { const w = __test.world; return { x: w.me.x + (w.me.x > 360 ? -90 : 90), y: w.me.y }; });
+  const p = await page.evaluate((g) => __test.world.screen(g.x, g.y), goal);
+  await page.mouse.click(p.x, p.y);
+  await page.waitForTimeout(900);
+  assert.ok(Math.abs((await at()) - goal.x) < 45, 'dokunulan yere yürümedi');
   // Avlan
   await page.evaluate(() => {
+    __test.world.bag.odun = 6; // çantada ete yer aç
     const w = __test.world, a = w.beasts[0];
     for (let i = 0; i < 200 && !(a.back > 0); i++) { w.me.x = a.x - 20; w.me.y = a.y; w.tick(0.1); }
   });
@@ -69,6 +82,13 @@ const assert = require('assert');
   await page.reload();
   assert.strictEqual((await st()).b.ev, 4, 'kayıt korunmadı');
   assert.deepStrictEqual(errors, []);
+  // Küçük telefonda ana düğme ekranda kalmalı
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => { __test.state = __test.state; });
+  await page.waitForTimeout(200);
+  const b = await page.locator('[data-a="trip"]').boundingBox();
+  assert.ok(b.y + b.height <= 640, 'küçük ekranda düğme taşıyor');
+  await page.screenshot({ path: `${out}/kucuk.png` });
   console.log('Tamam: yürüdü, kesti, avlandı, kurdu, sattı, hata yok.');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

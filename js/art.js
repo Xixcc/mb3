@@ -281,10 +281,11 @@
   // Köy ekranı: 360 x 300 birim
   const SPOTS = { sur: [180, 100], demirci: [66, 150], tezgah: [292, 150], ev: [180, 180], oduncu: [62, 236], avci: [282, 236] };
   const DAY = 90; // saniyelik gün döngüsü
-  function village(c, W, H, s, t) {
+  function village(c, W, H, s, t, ready = []) {
     const night = Math.max(0, Math.min(1, -Math.cos((t / DAY) * Math.PI * 2) * 1.8 - 0.6));
     const sky = c.createLinearGradient(0, 0, 0, 80);
     sky.addColorStop(0, night > 0.3 ? '#27386a' : '#7cc4ee'); sky.addColorStop(1, night > 0.3 ? '#6a6a9a' : '#d5f0f6');
+    box(c, 0, -600, W, 601, night > 0.3 ? '#27386a' : '#7cc4ee');
     box(c, 0, 0, W, 80, sky);
     if (night > 0.3) { for (let i = 0; i < 30; i++) dot(c, (i * 97) % W, (i * 37) % 46, i % 5 ? 0.8 : 1.5, '#fff'); dot(c, 318, 24, 11, '#f4f1d8'); dot(c, 323, 21, 10, '#27386a'); }
     else { glow(c, 318, 26, 40, '255,230,120', 0.6); dot(c, 318, 26, 13, '#ffe36e'); }
@@ -346,12 +347,34 @@
     }
     if (s.b.ev === 0) things.push([192, () => fire(c, 130, 192, t, night)]);
     things.sort((a, b) => a[0] - b[0]).forEach(([, paint]) => paint());
+    for (const key of ready) bubble(c, key, t);
     if (night > 0) {
-      box(c, 0, 0, W, H, `rgba(20,30,80,${night * 0.34})`);
+      box(c, 0, -600, W, H + 600, `rgba(20,30,80,${night * 0.34})`);
       for (let i = 0; i < 10; i++) glow(c, (i * 83 + Math.sin(t + i) * 20 + W) % W, 130 + (i * 47) % 140 + Math.cos(t * 1.3 + i) * 8, 5, '230,255,120', night * (0.6 + 0.4 * Math.sin(t * 3 + i)));
     } else {
       for (let i = 0; i < 2; i++) { const x = (t * 22 + i * 190) % (W + 60) - 30, y = 40 + i * 14 + Math.sin(t * 2 + i) * 4, f = Math.sin(t * 9 + i) * 3; line(c, x - 5, y - f, x, y, INK, 1.4); line(c, x, y, x + 5, y - f, INK, 1.4); }
     }
+  }
+
+  // İnşa edilebilen yerin üstünde zıplayan balon
+  function bubble(c, key, t) {
+    const [x, y] = SPOTS[key], by = y - (key === 'ev' ? 92 : 62) + Math.sin(t * 4 + x) * 3;
+    poly(c, [x - 6, by + 9, x, by + 19, x + 6, by + 9], '#ffbe2e', INK);
+    dot(c, x, by, 13.5, INK); dot(c, x, by, 12, '#ffbe2e'); dot(c, x, by - 3, 8, 'rgba(255,255,255,.28)');
+    limb(c, x - 5, by + 6, x + 2, by - 2, '#8a5a2b', 2.4);
+    poly(c, [x - 2, by - 6, x + 2, by - 9, x + 8, by - 2, x + 5, by + 1], '#e8eef3', INK);
+  }
+
+  // Bölge kartlarındaki küçük manzara
+  function areaThumb(cv, i) {
+    const c = cv.getContext('2d');
+    cv.width = 220; cv.height = 112; c.scale(2, 2);
+    box(c, 0, 0, 110, 56, ['#93c258', '#4f8240', '#a9a678'][i]);
+    if (i === 2) for (const [px, py] of [[28, 6], [82, 0]]) { poly(c, [px - 36, 40, px, py, px + 36, 40], '#8199a8'); poly(c, [px - 10, py + 11, px, py, px + 10, py + 11, px, py + 9], '#fff'); }
+    oval(c, 55, 56, 70, 16, ['#a9d36c', '#6a9c50', '#c0be90'][i]);
+    if (i === 0) { tree(c, 24, 46, { size: 0.62 }); tree(c, 94, 40, { size: 0.45, pine: true }); animal(c, 64, 48, 'tavsan', { face: -1 }); }
+    if (i === 1) { for (const [x, k] of [[12, 0.6], [34, 0.5], [96, 0.66]]) tree(c, x, 42, { pine: true, size: k }); animal(c, 64, 50, 'geyik', { face: -1 }); }
+    if (i === 2) { rock(c, 20, 50); tree(c, 98, 48, { pine: true, size: 0.45, tone: 1 }); animal(c, 62, 50, 'kurt', { face: -1 }); }
   }
 
   // Sefer zemini bir kez çizilir
@@ -371,8 +394,16 @@
       if (k < 0.45 && area !== 2) { const col = ['#fff', '#ffd23a', '#e8799a', '#c79af0'][i % 4]; for (let p = 0; p < 4; p++) dot(c, x + Math.cos(p * 1.57) * 2.4, y + Math.sin(p * 1.57) * 2.4, 1.7, col); dot(c, x, y, 1.3, '#d08a1e'); }
       else if (k < 0.7) oval(c, x, y, 2 + r() * 4, 1.5 + r() * 2.5, area === 2 ? '#8d8b86' : '#a9a58c');
       else if (k < 0.82 && area === 1) { dot(c, x, y - 4, 4, '#c8453a'); dot(c, x - 1.5, y - 5, 1, '#fff'); box(c, x - 1, y - 3, 2.5, 4, '#f1e6cf'); }
-      else if (k < 0.9) { for (const [dx, dy, rr] of [[-6, 0, 6], [5, 0, 6], [0, -5, 7]]) dot(c, x + dx, y + dy, rr, area === 2 ? '#7f8a5a' : '#4f8a3a'); }
+      else if (k >= 0.82 && k < 0.838) { limb(c, x - 14, y, x + 13, y - 3, '#8a5a2b', 7); oval(c, x + 13, y - 3, 3, 4.2, '#dcb176'); }
+      else if (k < 0.9) { const tuft = [[-6, 0, 6], [5, 0, 6], [0, -5, 7]]; for (const [dx, dy, rr] of tuft) dot(c, x + dx, y + dy, rr + 1.3, '#3a4a22'); for (const [dx, dy, rr] of tuft) dot(c, x + dx, y + dy, rr, area === 2 ? '#7f8a5a' : '#4f8a3a'); dot(c, x - 1, y - 8, 2.5, 'rgba(255,255,200,.35)'); }
     }
+    // Dünyanın kenarı: sık ağaç duvarı
+    const pine = (x, y) => tree(c, x, y, { pine: area > 0 || r() < 0.55, size: 0.75 + r() * 0.35, tone: r() < 0.5 ? 1 : 0, t: 0 });
+    for (let x = 0; x <= W; x += 30) pine(x + r() * 12, 26 + r() * 14);
+    for (let y = 70; y <= H; y += 34) { pine(-2 + r() * 10, y); pine(W + 2 - r() * 10, y + 12); }
+    for (let x = 0; x <= W; x += 32) if (Math.abs(x - W / 2) > 40) pine(x, H + 24);
+    // güneş huzmeleri
+    for (let i = 0; i < 9; i++) { const x = r() * W, y = r() * H; glow(c, x, y, 60 + r() * 60, '255,245,170', area === 1 ? 0.16 : 0.12); }
     return cv;
   }
 
@@ -381,8 +412,8 @@
     const c = cv.getContext('2d');
     cv.width = cv.height = 128;
     c.scale(2, 2);
-    round(c, 1, 1, 62, 62, 12, '#cfe6a6');
-    box(c, 2, 50, 60, 12, '#a8cc70');
+    round(c, 0, 0, 64, 64, 14, '#bfe3f2');
+    oval(c, 32, 62, 46, 18, '#8cbc55');
     const l = Math.max(1, lv);
     c.save();
     if (kind === 'b') {
@@ -406,5 +437,5 @@
     c.restore();
   }
 
-  root.ART = { human, tree, stump, rock, animal, village, ground, icon, box, dot, oval, line };
+  root.ART = { human, tree, stump, rock, animal, village, ground, icon, box, dot, oval, line, bubble, areaThumb, SPOTS };
 })(this);
