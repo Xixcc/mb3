@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Fener Sıçrayışı</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-label="Oyun alanı"></canvas>
+  <div id="hud" hidden>
+    <span id="h-height">0 m</span><span id="h-combo"></span><span id="h-stars">★ 0</span>
+    <button id="pause" aria-label="Duraklat">II</button>
+  </div>
+  <div id="screen"></div>
+  <div id="toast" role="status"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
