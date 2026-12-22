@@ -1,31 +1,31 @@
 (function () {
-  const L = LOGIC, KEY = 'hurdaci-v1';
+  const L = LOGIC, KEY = 'yurtkur-v1';
   const $ = (id) => document.getElementById(id);
   const main = $('main'), nav = $('nav'), top_ = $('top');
   let S = L.newState();
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) { /* kayıt yok */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* gizli mod */ } };
 
-  let field = null, raf = 0, toastTimer;
+  let world = null, raf = 0, toastTimer;
   function toast(msg) {
     $('toast').textContent = msg; $('toast').classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1600);
+    toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200);
   }
 
-  const TABS = [['topla', 'Topla'], ['pazar', 'Sat'], ['atolye', 'Geliştir'], ['savas', 'Savaş']];
-  function header() {
-    top_.innerHTML = `<span>🪙 ${S.coins}</span><span>🎒 ${L.count(S)}/${L.stats(S).cap}</span><span>${L.ZONES[S.zone].ad}</span>`;
+  const header = () => {
+    top_.innerHTML = `<span>${L.title(S)} · 👥 ${L.population(S)}</span><span>🪙 ${S.altin}</span>` +
+      Object.entries(L.ITEMS).map(([id, it]) => `<span>${it.icon}${S.depo[id] || 0}</span>`).join('');
+  };
+  const TABS = [['koy', '🏘 Köy'], ['pazar', '🪙 Sat'], ['insa', '🔨 İnşa']];
+  function stop() {
+    if (world) { world.stop(); world = null; }
+    cancelAnimationFrame(raf);
   }
   function page(tab, html) {
-    stop();
-    header();
+    stop(); header();
     nav.innerHTML = TABS.map(([id, ad]) => `<button data-a="go" data-v="${id}" class="${id === tab ? 'on' : ''}">${ad}</button>`).join('');
     main.innerHTML = html;
-  }
-  function stop() {
-    if (field) { field.stop(); field = null; }
-    cancelAnimationFrame(raf);
   }
 
   const actions = { go: (v) => pages[v]() };
@@ -34,105 +34,91 @@
     if (b && !b.disabled && actions[b.dataset.a]) actions[b.dataset.a](b.dataset.v);
   });
 
-  // ---- Topla ----
-  function topla() {
-    const full = L.count(S) >= L.stats(S).cap;
-    page('topla', `<h2>Topla</h2><p>25 saniyelik sefer. Parmağını sürükle; hurdanın üstünden geçmen yeter.</p>
-      ${L.ZONES.map((z, i) => `<div class="card"><div class="grow"><b>${z.ad}</b><small>${z.drops.map((d) => L.ITEMS[d[0]].ad).join(', ')}</small></div>
-        <button data-a="zone" data-v="${i}" ${i > S.unlocked ? 'disabled' : ''} class="${i === S.zone ? 'on' : ''}">${i > S.unlocked ? 'Kilitli' : i === S.zone ? 'Seçili' : 'Seç'}</button></div>`).join('')}
-      <div class="spacer"></div>
-      <button class="main" data-a="trip" ${full ? 'disabled' : ''}>${full ? 'Çanta dolu: önce sat' : 'Sefere çık'}</button>`);
-  }
-  actions.zone = (v) => { S.zone = +v; save(); topla(); };
-  actions.trip = () => {
-    stop(); nav.innerHTML = '';
-    main.innerHTML = '<b id="trip"></b><canvas id="c" aria-label="Toplama sahası"></canvas><button data-a="back">Geri dön</button>';
-    field = createField($('c'), S, {
-      hud(sec, n, cap) { $('trip').textContent = `⏱ ${sec} sn · 🎒 ${n}/${cap}`; header(); },
-      done(full) { toast(full ? 'Çanta doldu!' : 'Sefer bitti'); finishTrip(); },
-    });
-    window.__test.field = field;
-  };
-  function finishTrip() { L.endTrip(S); save(); pazar(); }
-  actions.back = finishTrip;
-
-  // ---- Sat ----
-  function pazar() {
-    const ids = Object.keys(L.ITEMS).filter((id) => S.bag[id]);
-    const trend = (id) => ((S.market[id] || 1) > 1.08 ? '▲ pahalı' : (S.market[id] || 1) < 0.92 ? '▼ ucuz' : '• normal');
-    page('pazar', `<h2>Pazar</h2><p>Fiyatlar her seferde değişir. Çok sattığın mal ucuzlar. Geliştirme için parça saklamayı unutma.</p>
-      ${ids.map((id) => `<div class="card"><span class="dot" style="background:${L.ITEMS[id].color}"></span><div class="grow"><b>${L.ITEMS[id].ad} × ${S.bag[id]}</b><small>${L.price(S, id)} 🪙 · ${trend(id)}</small></div>
-        <button data-a="sell" data-v="${id}">Sat +${L.price(S, id) * S.bag[id]}</button></div>`).join('') || '<p>Çantan boş. Sefere çık.</p>'}
-      <div class="spacer"></div>
-      <button class="main" data-a="go" data-v="atolye">Atölyeye git</button>`);
-  }
-  actions.sell = (id) => { toast(`+${L.sell(S, id)} 🪙`); save(); pazar(); };
-
-  // ---- Geliştir ----
-  function atolye() {
-    page('atolye', `<h2>Atölye</h2>${Object.entries(L.UPGRADES).map(([k, u]) => {
-      const c = L.upgradeCost(S, k);
-      const need = c && c.part ? ` + ${c.qty} ${L.ITEMS[c.part].ad} (${S.bag[c.part] || 0}/${c.qty})` : '';
-      return `<div class="card"><div class="grow"><b>${u.ad} · Sv ${S.up[k]}</b><small>${u.not}${c ? ` · ${c.coins} 🪙${need}` : ''}</small></div>
-        <button data-a="up" data-v="${k}" ${L.canUpgrade(S, k) ? '' : 'disabled'}>${c ? 'Geliştir' : 'En üst'}</button></div>`;
-    }).join('')}<div class="spacer"></div><button class="main" data-a="go" data-v="savas">Savaşa git</button>`);
-  }
-  actions.up = (k) => { if (L.upgrade(S, k)) { save(); toast('Geliştirildi'); atolye(); } };
-
-  // ---- Savaş ----
-  let fight = null;
-  function savas() {
-    const z = L.ZONES[S.zone], st = L.stats(S);
-    page('savas', `<h2>${z.foe.ad}</h2><div class="fighters">${z.foe.icon}</div>
-      <p>Bekçi: ${z.foe.hp} can, ${z.foe.atk} hasar. Sen: ${st.hp} can, ${st.dmg} güç.</p>
-      <p>İm ortadayken <b>Vur</b>. Turuncu çubuk dolmak üzereyken <b>Savun</b>. Kaybedersen hiçbir şey eksilmez.</p>
-      <button class="main" data-a="fight">Dövüş</button>`);
-  }
-  actions.fight = () => {
-    stop(); nav.innerHTML = '';
-    $('toast').classList.remove('on');
-    fight = L.createFight(S, S.zone);
-    const foe = L.ZONES[S.zone].foe;
-    main.innerHTML = `<b>${foe.ad}</b><div class="bar"><i id="fhp"></i></div><div class="bar charge"><i id="chg"></i></div>
-      <div class="fighters"><span>${foe.icon}</span><small id="log">Hazır ol!</small><span>🤖</span></div>
-      <div class="bar me"><i id="mhp"></i></div><div class="bar" id="aim"><b class="good"></b><b class="perfect"></b><u id="mark"></u></div>
-      <div class="duo"><button id="guard">🛡 Savun</button><button id="strike" class="on">🔧 Vur</button></div>`;
-    $('strike').addEventListener('pointerdown', () => {
-      const r = L.strike(fight);
-      if (r) $('log').textContent = `${{ tam: 'TAM İSABET', iyi: 'İyi vuruş', zayif: 'Sıyırdı' }[r.kind]}: ${r.hit}`;
-    });
-    $('guard').addEventListener('pointerdown', () => L.guard(fight));
-    let last = null;
+  function paintVillage() {
+    const cv = $('village'), c = cv.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+    const k = cv.width / 360;
     raf = requestAnimationFrame(function frame(now) {
-      const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.05);
-      last = now;
-      const r = L.tick(fight, dt);
-      if (r) $('log').textContent = r.blocked ? `Savundun! -${r.hit}` : `Vuruldun! -${r.hit}`;
-      drawFight();
-      if (fight.done) return result();
+      c.setTransform(k, 0, 0, k, 0, 0);
+      ART.village(c, 360, 300, S, now / 1000);
       raf = requestAnimationFrame(frame);
     });
-  };
-  function drawFight() {
-    $('fhp').style.width = (fight.foe / fight.foeMax) * 100 + '%';
-    $('mhp').style.width = (fight.me / fight.meMax) * 100 + '%';
-    $('chg').style.width = (1 - (fight.next - fight.t) / L.FOE_EVERY) * 100 + '%';
-    $('mark').style.left = `calc(${L.aim(fight.t) * 100}% - 2px)`;
-    $('strike').style.opacity = fight.t < fight.strikeAt ? 0.5 : 1;
-    $('guard').style.opacity = fight.t < fight.guardAt ? 0.5 : 1;
-  }
-  function result() {
-    const before = S.unlocked;
-    const coins = L.claimWin(S, fight);
-    save();
-    const win = fight.done === 'win';
-    page('savas', `<h2>${win ? 'Kazandın!' : 'Yenildin'}</h2>
-      <p>${win ? `+${coins} 🪙${S.unlocked > before ? ` · Yeni bölge açıldı: ${L.ZONES[S.unlocked].ad}` : ''}` : 'Atölyede güçlen ve tekrar dene.'}</p>
-      <div class="spacer"></div>
-      <button class="main" data-a="go" data-v="${win ? 'topla' : 'atolye'}">${win ? 'Tekrar topla' : 'Atölyeye git'}</button>`);
   }
 
-  const pages = { topla, pazar, atolye, savas };
-  window.__test = { get state() { return S; }, get fight() { return fight; } };
-  topla();
+  // Sıradaki adımı oyuncuya söyler
+  function hint() {
+    if (S.b.ev === 0) return (S.depo.odun || 0) >= 6 ? 'Odunun yeter: İnşa’ya git ve kulübeni kur.' : 'Ormana git, ağaç kes. Kulübe için 6 odun gerekli.';
+    if (L.title(S) === 'Şehir') return 'Tebrikler, bir şehir kurdun! Geliştirmeye devam edebilirsin.';
+    if (!L.areaOpen(S, 1)) return 'Evini büyüt: Derin Orman’da daha değerli avlar var.';
+    return 'Odun ve av sat, binalar kur, şehrini büyüt.';
+  }
+
+  function koy() {
+    page('koy', `<canvas id="village" aria-label="Köyün"></canvas><p><b>${L.title(S)}</b> · ${hint()}</p>
+      <div class="areas">${L.AREAS.map((a, i) => {
+        const open = L.areaOpen(S, i);
+        const need = Object.entries(a.need).map(([k, v]) => `${L.BUILDINGS[k].ad} ${v}`).join(', ');
+        return `<button data-a="area" data-v="${i}" class="${i === S.area ? 'on' : ''}" ${open ? '' : 'disabled'}>${a.ad}<br><small>${open ? '' : '🔒 ' + need}</small></button>`;
+      }).join('')}</div>
+      <div class="spacer"></div><button class="main" data-a="trip">🪓 Yola çık</button>`);
+    paintVillage();
+  }
+  actions.area = (v) => { S.area = +v; save(); koy(); };
+
+  actions.trip = () => {
+    stop(); nav.innerHTML = ''; $('toast').classList.remove('on');
+    main.innerHTML = '<b id="trip"></b><canvas id="world" aria-label="Orman"></canvas><button class="main" data-a="home">🏠 Köye dön</button>';
+    world = createWorld($('world'), S, {
+      hud(hp, max, n, cap) { $('trip').textContent = `❤ ${Math.ceil(hp)}/${max} · 🎒 ${n}/${cap} · ${L.AREAS[S.area].ad}`; },
+      message: toast,
+      done({ bag, seconds, dead }) {
+        const made = L.returnHome(S, bag, seconds);
+        save(); koy();
+        const list = (o) => Object.entries(o).filter(([, n]) => n).map(([id, n]) => `${n} ${L.ITEMS[id].icon}`).join(' ');
+        toast(dead ? `Yaralandın! Yükün yarısı kaldı: ${list(bag) || 'hiç'}` : `Depoya: ${list(bag) || 'boş'}${list(made) ? ` · Köyden: ${list(made)}` : ''}`);
+      },
+    });
+    window.__test.world = world;
+  };
+  actions.home = () => world && world.leave();
+
+  function pazar() {
+    page('pazar', `<h2>Pazar</h2><p>Fiyatlar seferden sefere değişir. Bir maldan çok satarsan ucuzlar. İnşaat için malzeme ayırmayı unutma.</p>
+      ${Object.entries(L.ITEMS).map(([id, it]) => {
+        const n = S.depo[id] || 0, m = S.market[id] || 1;
+        return `<div class="card"><span class="ico">${it.icon}</span><div class="grow"><b>${it.ad} × ${n}</b><small>${L.price(S, id)} 🪙 · ${m > 1.08 ? '▲ pahalı' : m < 0.92 ? '▼ ucuz' : '• normal'}</small></div>
+          <button data-a="sell" data-v="${id}:5" ${n ? '' : 'disabled'}>5 sat</button><button data-a="sell" data-v="${id}:999" ${n ? '' : 'disabled'}>Hepsi</button></div>`;
+      }).join('')}`);
+  }
+  actions.sell = (v) => { const [id, n] = v.split(':'); toast(`+${L.sell(S, id, +n)} 🪙`); save(); pazar(); };
+
+  function row(kind, key, def) {
+    const have = kind === 'b' ? S.b[key] : S.t[key];
+    const cost = kind === 'b' ? L.buildCost(S, key) : L.toolCost(S, key);
+    const why = L.blocked(S, kind, key);
+    const price = cost ? Object.entries(cost).map(([k, v]) => {
+      const mine = k === 'altin' ? S.altin : S.depo[k] || 0;
+      return `<b style="color:${mine >= v ? '#4d7a22' : '#b0432f'}">${v} ${k === 'altin' ? '🪙' : L.ITEMS[k].icon}</b>`;
+    }).join(' ') : '';
+    return `<div class="card"><span class="ico">${def.icon}</span><div class="grow"><b>${def.ad} · ${have}/${L.MAX}</b><small>${def.not}</small><small>${price}</small></div>
+      <button data-a="make" data-v="${kind}:${key}" ${why ? 'disabled' : ''}>${why && why !== 'Malzeme eksik' ? why : have ? 'Büyüt' : 'Kur'}</button></div>`;
+  }
+  function insa() {
+    const scroll = main.querySelector('.card') ? main.scrollTop : 0;
+    page('insa', `<h2>Binalar</h2>${Object.entries(L.BUILDINGS).map(([k, d]) => row('b', k, d)).join('')}
+      <h2>Aletler</h2>${Object.entries(L.TOOLS).map(([k, d]) => row('t', k, d)).join('')}`);
+    main.scrollTop = scroll;
+  }
+  actions.make = (v) => {
+    const [kind, key] = v.split(':');
+    const before = L.title(S);
+    if (!L.make(S, kind, key)) return;
+    save(); insa();
+    toast(L.title(S) !== before ? `Artık bir ${L.title(S).toLocaleLowerCase('tr')}!` : 'Hazır!');
+  };
+
+  const pages = { koy, pazar, insa };
+  window.__test = { get state() { return S; }, set state(v) { S = v; save(); koy(); } };
+  koy();
 })();

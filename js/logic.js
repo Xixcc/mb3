@@ -1,148 +1,111 @@
-// Döngünün tüm kuralları. Ekrandan bağımsız; Node ile test edilir.
+// Oyunun kuralları. Ekrandan bağımsız; Node ile test edilir.
 (function (root) {
   const ITEMS = {
-    teneke:   { ad: 'Teneke', price: 3, color: '#b9c0c7' },
-    bakir:    { ad: 'Bakır tel', price: 7, color: '#d9844a' },
-    disli:    { ad: 'Dişli', price: 12, color: '#8fa3b8' },
-    devre:    { ad: 'Devre kartı', price: 22, color: '#4fbf7a' },
-    motor:    { ad: 'Motor', price: 40, color: '#c96ad0' },
-    cekirdek: { ad: 'Enerji çekirdeği', price: 70, color: '#5ad1ff' },
+    odun: { ad: 'Odun', icon: '🪵', price: 3 },
+    tas:  { ad: 'Taş', icon: '🪨', price: 5 },
+    et:   { ad: 'Et', icon: '🍖', price: 8 },
+    deri: { ad: 'Deri', icon: '🟫', price: 14 },
   };
-  // drops: [eşya, ağırlık]
-  const ZONES = [
-    { ad: 'Mahalle Hurdalığı', drops: [['teneke', 6], ['bakir', 3], ['disli', 1]], foe: { ad: 'Çöp Bekçisi', icon: '🗑️', hp: 130, atk: 10, coins: 80 } },
-    { ad: 'Eski Fabrika', drops: [['bakir', 5], ['disli', 3], ['devre', 2]], foe: { ad: 'Pres Kolu', icon: '🦾', hp: 320, atk: 18, coins: 200 } },
-    { ad: 'Gemi Mezarlığı', drops: [['disli', 4], ['devre', 4], ['motor', 2]], foe: { ad: 'Paslı Kaptan', icon: '⚓', hp: 650, atk: 30, coins: 450 } },
-    { ad: 'Uydu Çölü', drops: [['devre', 4], ['motor', 4], ['cekirdek', 2]], foe: { ad: 'Düşen Uydu', icon: '🛰️', hp: 1200, atk: 45, coins: 1000 } },
+  const MAX = 5;
+  // cost[seviye] = sıradaki seviyenin bedeli
+  const BUILDINGS = {
+    ev: { ad: 'Ev', icon: '🏠', not: 'Can artar, yeni bölgeler açılır', cost: [
+      { odun: 6 }, { odun: 15, altin: 30 }, { odun: 25, tas: 8, altin: 80 },
+      { odun: 40, tas: 25, deri: 4, altin: 200 }, { odun: 60, tas: 50, deri: 12, altin: 500 }] },
+    tezgah:  { ad: 'Pazar tezgâhı', icon: '⚖️', not: 'Satış fiyatı +%10', base: { odun: 10, altin: 40 } },
+    oduncu:  { ad: 'Oduncu kulübesi', icon: '🪓', not: 'Her seferden sonra odun getirir', base: { odun: 14, altin: 50 } },
+    demirci: { ad: 'Demirci', icon: '⚒️', not: 'Aletlerin üst seviyesini açar', base: { odun: 12, tas: 6, altin: 60 } },
+    avci:    { ad: 'Avcı kulübesi', icon: '🏹', not: 'Her seferden sonra et ve deri getirir', base: { odun: 18, deri: 2, altin: 80 } },
+    sur:     { ad: 'Sur ve kule', icon: '🏰', not: 'Can artar', base: { odun: 10, tas: 15, altin: 90 } },
+  };
+  const TOOLS = {
+    balta:  { ad: 'Balta', icon: '🪓', not: 'Daha hızlı kes ve kır', base: { odun: 5, altin: 25 } },
+    mizrak: { ad: 'Mızrak', icon: '🔱', not: 'Daha güçlü avlan', base: { odun: 6, altin: 35 } },
+    canta:  { ad: 'Sırt çantası', icon: '🎒', not: 'Daha çok taşı', base: { odun: 4, altin: 30 } },
+  };
+  const AREAS = [
+    { ad: 'Koru', need: {}, trees: 22, rocks: 4, animals: { tavsan: 5 } },
+    { ad: 'Derin Orman', need: { ev: 2 }, trees: 30, rocks: 5, animals: { geyik: 4, domuz: 3 } },
+    { ad: 'Dağ Eteği', need: { ev: 3, demirci: 1 }, trees: 12, rocks: 18, animals: { kurt: 4, ayi: 2 } },
   ];
-  const UPGRADES = {
-    weapon: { ad: 'İngiliz anahtarı', not: 'Vuruş gücü', base: 50 },
-    armor:  { ad: 'Sac zırh', not: 'Can', base: 45 },
-    bag:    { ad: 'Çanta', not: 'Taşıma yeri', base: 30 },
-    speed:  { ad: 'Botlar', not: 'Yürüme hızı', base: 25 },
-    magnet: { ad: 'Mıknatıs', not: 'Toplama alanı', base: 35 },
-  };
-  const MAX_LEVEL = 5;
-  const PARTS = [null, 'disli', 'devre', 'motor', 'cekirdek'];
+  const TITLES = [[0, 'Kamp'], [1, 'Yurt'], [6, 'Köy'], [14, 'Kasaba'], [22, 'Şehir']];
 
-  const newState = () => ({ coins: 0, bag: {}, up: { weapon: 0, armor: 0, bag: 0, speed: 0, magnet: 0 }, zone: 0, unlocked: 0, market: {}, trips: 0, wins: 0 });
+  const newState = () => ({ altin: 0, depo: {}, b: { ev: 0, tezgah: 0, oduncu: 0, demirci: 0, avci: 0, sur: 0 },
+    t: { balta: 0, mizrak: 0, canta: 0 }, area: 0, market: {}, trips: 0 });
 
   const stats = (s) => ({
-    hp: 50 + 30 * s.up.armor,
-    dmg: 7 + 5 * s.up.weapon,
-    cap: 12 + 5 * s.up.bag,
-    speed: 120 + 22 * s.up.speed,
-    magnet: 24 + 10 * s.up.magnet,
+    hp: 60 + 25 * s.b.ev + 20 * s.b.sur,
+    chop: 1 + 0.6 * s.t.balta,
+    dmg: 6 + 5 * s.t.mizrak,
+    cap: 12 + 7 * s.t.canta,
   });
+  const cityLevel = (s) => Object.values(s.b).reduce((a, n) => a + n, 0);
+  const title = (s) => TITLES.filter((t) => cityLevel(s) >= t[0]).pop()[1];
+  const population = (s) => 1 + cityLevel(s) * 3;
 
-  const count = (s) => Object.values(s.bag).reduce((a, n) => a + n, 0);
+  const scale = (base, lv) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * (1 + lv * 0.9 + lv * lv * 0.35))]));
 
-  function collect(s, id) {
-    if (count(s) >= stats(s).cap) return false;
-    s.bag[id] = (s.bag[id] || 0) + 1;
+  function buildCost(s, key) {
+    const lv = s.b[key], d = BUILDINGS[key];
+    if (lv >= MAX) return null;
+    return d.cost ? d.cost[lv] : scale(d.base, lv);
+  }
+  const toolCap = (s) => Math.min(MAX, s.b.demirci + 1);
+  function toolCost(s, key) {
+    const lv = s.t[key];
+    return lv >= MAX ? null : scale(TOOLS[key].base, lv);
+  }
+  // Neden yapılamadığını döndürür; yapılabiliyorsa boş metin.
+  function blocked(s, kind, key) {
+    const cost = kind === 'b' ? buildCost(s, key) : toolCost(s, key);
+    if (!cost) return 'En üst seviye';
+    if (kind === 'b' && key !== 'ev' && s.b.ev < 1) return 'Önce evini kur';
+    if (kind === 't' && s.t[key] >= toolCap(s)) return 'Demirci gerekli';
+    const short = Object.entries(cost).some(([k, v]) => (k === 'altin' ? s.altin : s.depo[k] || 0) < v);
+    return short ? 'Malzeme eksik' : '';
+  }
+  function make(s, kind, key) {
+    if (blocked(s, kind, key)) return false;
+    const cost = kind === 'b' ? buildCost(s, key) : toolCost(s, key);
+    for (const [k, v] of Object.entries(cost)) {
+      if (k === 'altin') s.altin -= v;
+      else s.depo[k] -= v;
+    }
+    s[kind][key]++;
     return true;
   }
 
-  function rollItem(zone, rnd = Math.random) {
-    const drops = ZONES[zone].drops;
-    let r = rnd() * drops.reduce((a, d) => a + d[1], 0);
-    return drops.find((d) => (r -= d[1]) < 0)[0];
-  }
+  const areaOpen = (s, i) => Object.entries(AREAS[i].need).every(([k, v]) => s.b[k] >= v);
 
-  const price = (s, id) => Math.max(1, Math.round(ITEMS[id].price * (s.market[id] || 1)));
-
-  // Çok satılan malın fiyatı düşer; seferlerle toparlanır.
-  function sell(s, id) {
-    const n = s.bag[id] || 0;
-    if (!n) return 0;
+  const price = (s, id) => Math.max(1, Math.round(ITEMS[id].price * (1 + 0.1 * s.b.tezgah) * (s.market[id] || 1)));
+  function sell(s, id, n) {
+    n = Math.min(n, s.depo[id] || 0);
+    if (n <= 0) return 0;
     const earned = n * price(s, id);
-    s.coins += earned;
-    delete s.bag[id];
-    s.market[id] = Math.max(0.6, (s.market[id] || 1) - 0.025 * n);
+    s.altin += earned;
+    s.depo[id] -= n;
+    s.market[id] = Math.max(0.6, (s.market[id] || 1) - 0.01 * n);
     return earned;
   }
 
-  function endTrip(s, rnd = Math.random) {
-    s.trips++;
-    for (const id of Object.keys(ITEMS)) {
-      const m = s.market[id] || 1;
-      s.market[id] = Math.min(1.5, Math.max(0.6, m + (1 - m) * 0.35 + (rnd() - 0.5) * 0.4));
+  // Seferden dönüş: çanta depoya boşalır, fiyatlar değişir, binalar üretir.
+  function returnHome(s, bag, seconds, rnd = Math.random) {
+    for (const [k, v] of Object.entries(bag)) s.depo[k] = (s.depo[k] || 0) + v;
+    const made = {};
+    if (seconds >= 15) {
+      s.trips++;
+      if (s.b.oduncu) made.odun = 3 * s.b.oduncu;
+      if (s.b.avci) { made.et = s.b.avci; if (s.b.avci > 1) made.deri = Math.floor(s.b.avci / 2); }
+      for (const [k, v] of Object.entries(made)) s.depo[k] = (s.depo[k] || 0) + v;
+      for (const id of Object.keys(ITEMS)) {
+        const m = s.market[id] || 1;
+        s.market[id] = Math.min(1.5, Math.max(0.6, m + (1 - m) * 0.4 + (rnd() - 0.5) * 0.3));
+      }
     }
+    return made;
   }
 
-  function upgradeCost(s, key) {
-    const lv = s.up[key];
-    if (lv >= MAX_LEVEL) return null;
-    return { coins: Math.round(UPGRADES[key].base * Math.pow(2, lv)), part: PARTS[lv], qty: PARTS[lv] ? 2 : 0 };
-  }
-
-  function canUpgrade(s, key) {
-    const c = upgradeCost(s, key);
-    return !!c && s.coins >= c.coins && (!c.part || (s.bag[c.part] || 0) >= c.qty);
-  }
-
-  function upgrade(s, key) {
-    if (!canUpgrade(s, key)) return false;
-    const c = upgradeCost(s, key);
-    s.coins -= c.coins;
-    if (c.part && !(s.bag[c.part] -= c.qty)) delete s.bag[c.part];
-    s.up[key]++;
-    return true;
-  }
-
-  // ---- Savaş ----
-  const STRIKE_CD = 0.9, GUARD_TIME = 0.6, GUARD_CD = 1.3, FOE_EVERY = 2.6, AIM_PERIOD = 1.6;
-
-  function createFight(s, zone) {
-    const me = stats(s), foe = ZONES[zone].foe;
-    return { zone, t: 0, me: me.hp, meMax: me.hp, dmg: me.dmg, foe: foe.hp, foeMax: foe.hp, atk: foe.atk,
-      next: FOE_EVERY, strikeAt: 0, guardAt: 0, guardUntil: 0, done: null };
-  }
-
-  // Nişan imi 0..1 arasında gidip gelir; ortada vurmak daha güçlüdür.
-  const aim = (t) => 1 - Math.abs(((t / AIM_PERIOD) * 2) % 2 - 1);
-
-  function strike(f) {
-    if (f.done || f.t < f.strikeAt) return null;
-    f.strikeAt = f.t + STRIKE_CD;
-    const off = Math.abs(aim(f.t) - 0.5);
-    const kind = off <= 0.075 ? 'tam' : off <= 0.25 ? 'iyi' : 'zayif';
-    const hit = Math.round(f.dmg * { tam: 2, iyi: 1.3, zayif: 0.7 }[kind]);
-    f.foe = Math.max(0, f.foe - hit);
-    if (!f.foe) f.done = 'win';
-    return { kind, hit };
-  }
-
-  function guard(f) {
-    if (f.done || f.t < f.guardAt) return false;
-    f.guardAt = f.t + GUARD_CD;
-    f.guardUntil = f.t + GUARD_TIME;
-    return true;
-  }
-
-  function tick(f, dt) {
-    if (f.done) return null;
-    f.t += dt;
-    if (f.t < f.next) return null;
-    f.next += FOE_EVERY;
-    const blocked = f.t <= f.guardUntil;
-    const hit = Math.round(f.atk * (blocked ? 0.2 : 1));
-    f.me = Math.max(0, f.me - hit);
-    if (!f.me) f.done = 'lose';
-    return { hit, blocked };
-  }
-
-  function claimWin(s, f) {
-    if (f.done !== 'win' || f.claimed) return 0;
-    f.claimed = true;
-    const coins = ZONES[f.zone].foe.coins;
-    s.coins += coins;
-    s.wins++;
-    if (f.zone === s.unlocked && s.unlocked < ZONES.length - 1) { s.unlocked++; s.zone = s.unlocked; }
-    return coins;
-  }
-
-  const api = { ITEMS, ZONES, UPGRADES, MAX_LEVEL, FOE_EVERY, newState, stats, count, collect, rollItem,
-    price, sell, endTrip, upgradeCost, canUpgrade, upgrade, createFight, aim, strike, guard, tick, claimWin };
+  const api = { ITEMS, BUILDINGS, TOOLS, AREAS, MAX, newState, stats, cityLevel, title, population,
+    buildCost, toolCost, toolCap, blocked, make, areaOpen, price, sell, returnHome };
   if (typeof module !== 'undefined') module.exports = api; else root.LOGIC = api;
 })(this);

@@ -2,68 +2,58 @@ const test = require('node:test');
 const assert = require('node:assert');
 const L = require('../js/logic.js');
 
-// Sabit beceride oyuncu: her fırsatta vurur; perfect ise imin ortasını bekler, block ise savunur.
-function play(s, zone, { perfect = false, block = false } = {}) {
-  const f = L.createFight(s, zone);
-  for (let i = 0; i < 60 * 300 && !f.done; i++) {
-    if (!perfect || Math.abs(L.aim(f.t) - 0.5) < 0.05) L.strike(f);
-    if (block && f.next - f.t < 0.3) L.guard(f);
-    L.tick(f, 1 / 60);
+test('ilk kulübe yalnızca odunla kurulur; diğer binalar evden sonra', () => {
+  const s = L.newState();
+  s.altin = 9999; s.depo = { odun: 99, tas: 99, deri: 99 };
+  assert.strictEqual(L.blocked(s, 'b', 'tezgah'), 'Önce evini kur');
+  s.depo = { odun: 6 }; s.altin = 0;
+  assert.ok(L.make(s, 'b', 'ev'));
+  assert.strictEqual(s.depo.odun, 0);
+});
+
+test('alet seviyesi demirciye bağlı', () => {
+  const s = L.newState();
+  s.altin = 9999; s.depo = { odun: 999 };
+  assert.ok(L.make(s, 't', 'balta'));
+  assert.strictEqual(L.blocked(s, 't', 'balta'), 'Demirci gerekli');
+});
+
+test('satış depodan düşer, para verir, fiyatı indirir', () => {
+  const s = L.newState();
+  s.depo.odun = 8;
+  assert.strictEqual(L.sell(s, 'odun', 999), 24);
+  assert.strictEqual(s.depo.odun, 0);
+  assert.ok(s.market.odun < 1);
+  assert.strictEqual(L.sell(s, 'odun', 5), 0);
+});
+
+test('binalar yalnızca gerçek bir seferden sonra üretir', () => {
+  const s = L.newState();
+  s.b.oduncu = 2;
+  assert.deepStrictEqual(L.returnHome(s, {}, 3), {});
+  assert.deepStrictEqual(L.returnHome(s, { tas: 2 }, 30), { odun: 6 });
+  assert.strictEqual(s.depo.tas, 2);
+});
+
+test('kilitlenme yok: kamptan her binanın en üst seviyesine ulaşılabilir', () => {
+  const s = L.newState();
+  const sources = (i) => {
+    const a = L.AREAS[i], set = new Set(['odun']);
+    if (a.rocks) set.add('tas');
+    for (const k of Object.keys(a.animals)) { set.add('et'); if (k !== 'tavsan') set.add('deri'); }
+    return set;
+  };
+  for (let guard = 0; guard < 100; guard++) {
+    const reach = new Set(L.AREAS.flatMap((_, i) => (L.areaOpen(s, i) ? [...sources(i)] : [])));
+    let done = false;
+    for (const kind of ['b', 't']) for (const key of Object.keys(s[kind])) {
+      const cost = kind === 'b' ? L.buildCost(s, key) : L.toolCost(s, key);
+      if (!cost || !Object.keys(cost).every((k) => k === 'altin' || reach.has(k))) continue;
+      s.altin = 1e9; s.depo = { odun: 1e9, tas: reach.has('tas') ? 1e9 : 0, deri: reach.has('deri') ? 1e9 : 0 };
+      if (L.make(s, kind, key)) done = true;
+    }
+    if (!done) break;
   }
-  return f;
-}
-const maxed = () => { const s = L.newState(); for (const k in s.up) s.up[k] = L.MAX_LEVEL; return s; };
-
-test('çanta sınırı aşılamaz', () => {
-  const s = L.newState();
-  for (let i = 0; i < 50; i++) L.collect(s, 'teneke');
-  assert.strictEqual(L.count(s), L.stats(s).cap);
-});
-
-test('satış para verir, fiyatı düşürür, boş satış bir şey yapmaz', () => {
-  const s = L.newState();
-  s.bag.teneke = 10;
-  assert.strictEqual(L.sell(s, 'teneke'), 30);
-  assert.strictEqual(s.coins, 30);
-  assert.ok(L.price(s, 'teneke') < 3);
-  assert.strictEqual(L.sell(s, 'teneke'), 0);
-});
-
-test('geliştirme para ve parça ister', () => {
-  const s = L.newState();
-  s.coins = 1000;
-  assert.ok(L.upgrade(s, 'weapon'));
-  assert.ok(!L.upgrade(s, 'weapon'), 'parçasız geliştirme olmamalı');
-  s.bag.disli = 2;
-  assert.ok(L.upgrade(s, 'weapon'));
-  assert.strictEqual(s.bag.disli, undefined);
-});
-
-test('her seviyenin parçası o ana kadar açılan bölgelerde bulunur (kilitlenme yok)', () => {
-  const where = (id) => L.ZONES.findIndex((z) => z.drops.some((d) => d[0] === id));
-  const s = L.newState();
-  const zones = [0, 0, 1, 2, 3];
-  for (let lv = 0; lv < L.MAX_LEVEL; lv++) {
-    s.up.weapon = lv;
-    const c = L.upgradeCost(s, 'weapon');
-    if (c.part) assert.ok(where(c.part) <= zones[lv], c.part);
-  }
-});
-
-test('ilk bekçi gelişmemiş ve savunmasız oyuncuyu yener, savunan yenilmez', () => {
-  assert.strictEqual(play(L.newState(), 0).done, 'lose');
-  assert.strictEqual(play(L.newState(), 0, { block: true }).done, 'win');
-});
-
-test('tam gelişmiş oyuncu savunarak her bekçiyi yener; son bekçi yeni başlayana kapalı', () => {
-  for (let z = 0; z < L.ZONES.length; z++) assert.strictEqual(play(maxed(), z, { block: true }).done, 'win', `bölge ${z}`);
-  assert.strictEqual(play(L.newState(), 3, { perfect: true, block: true }).done, 'lose');
-});
-
-test('zafer ödülü bir kez alınır ve sıradaki bölgeyi açar', () => {
-  const s = L.newState();
-  const f = play(s, 0, { block: true });
-  assert.strictEqual(L.claimWin(s, f), 80);
-  assert.strictEqual(L.claimWin(s, f), 0);
-  assert.strictEqual(s.unlocked, 1);
+  assert.deepStrictEqual([...Object.values(s.b), ...Object.values(s.t)], Array(9).fill(L.MAX));
+  assert.strictEqual(L.title(s), 'Şehir');
 });

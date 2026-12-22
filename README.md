@@ -1,11 +1,12 @@
-# Hurdacı
+# Yurt Kur
 
-Tek elle oynanan döngü oyunu (ilk test sürümü): **topla → sat → geliştir → savaş → tekrar topla**.
+Tek elle oynanan şehir kurma oyunu. Tek başına bir insan kamp ateşinden şehre uzanır.
 
-- **Topla:** 25 saniyelik sefer, parmağını sürükle.
-- **Sat:** fiyatlar değişir; çok satılan mal ucuzlar.
-- **Geliştir:** para ve parça ister, bu yüzden her şeyi satmak iyi fikir değildir.
-- **Savaş:** nişan imi ortadayken vur, saldırı gelirken savun. Kazanınca yeni bölge açılır.
+**Döngü:** ağaç kes, taş kır, avlan → köye dön → sat ya da inşa et → güçlen → daha uzağa git.
+
+- Ormanda parmağını sürükle; ağacın yanında durunca kesersin, hayvana yaklaşınca vurursun.
+- Domuz, kurt ve ayı karşılık verir. Yaralanırsan yükünün yarısı kalır.
+- Ev ve beş bina; binalar kurdukça köy ekranda büyür ve kalabalıklaşır.
 
 ## Çalıştırma ve test
 `index.html` dosyasını tarayıcıda aç.

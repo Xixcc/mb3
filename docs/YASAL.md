@@ -40,7 +40,7 @@ bulunamadı; sitenin tamamen kapandığı doğrulanamadı.
 - [ ] 6502 ve Mesafeli Sözleşmeler Yönetmeliği: ön bilgilendirme, dijital içerikte cayma istisnası
 - [ ] Vergi: mobil uygulama geliştiricisi kazanç istisnası (GVK mükerrer 20/B) şartları
 - [ ] Mağaza kuralları: Google Play ve Apple rastgele ödül oranı ve çocuk politikaları
-- [ ] "Hurdacı" adı için marka araştırması
+- [ ] "Yurt Kur" adı için marka araştırması
 
 ## Kaynaklar
 - https://www.pilc.law/tr/turkiye-dijital-oyun-mevzuati/

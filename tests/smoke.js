@@ -1,4 +1,4 @@
-// Tarayıcı testi: döngüyü baştan sona oynar. NODE_PATH=$(npm root -g) node tests/smoke.js /tmp
+// Tarayıcı testi: döngüyü oynar. NODE_PATH=$(npm root -g) node tests/smoke.js /tmp
 const { chromium } = require('playwright');
 const path = require('path');
 const assert = require('assert');
@@ -12,61 +12,63 @@ const assert = require('assert');
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('file://' + path.resolve(__dirname, '../index.html'));
   const st = () => page.evaluate(() => __test.state);
+  await page.screenshot({ path: `${out}/kamp.png` });
 
-  // Topla: gerçek sürükleme, sonra en yakın hurdaya doğru yürü
+  // Gerçek sürükleme ile yürü
   await page.click('[data-a="trip"]');
-  const box = await (await page.$('#c')).boundingBox();
-  const cx = box.x + box.width / 2, cy = box.y + box.height * 0.8;
-  await page.mouse.move(cx, cy); await page.mouse.down();
-  for (let i = 0; i < 60 && (await page.$('#c')); i++) {
-    const d = await page.evaluate(() => {
-      const { items, me } = __test.field;
-      const t = [...items].sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
-      const len = Math.hypot(t.x - me.x, t.y - me.y) || 1;
-      return { x: ((t.x - me.x) / len) * 45, y: ((t.y - me.y) / len) * 45 };
-    });
-    await page.mouse.move(cx, cy); await page.mouse.up();
-    await page.mouse.down(); await page.mouse.move(cx + d.x, cy + d.y);
-    await page.waitForTimeout(150);
-    if (i === 8) await page.screenshot({ path: `${out}/topla.png` });
-  }
-  await page.mouse.up();
-  if (await page.$('[data-a="back"]')) await page.click('[data-a="back"]');
-  const gathered = Object.values((await st()).bag).reduce((a, n) => a + n, 0);
-  assert.ok(gathered >= 3, `az toplandı: ${gathered}`);
-  await page.screenshot({ path: `${out}/sat.png` });
+  const at = () => page.evaluate(() => __test.world.me.x);
+  const x0 = await at();
+  await page.mouse.move(150, 550); await page.mouse.down(); await page.mouse.move(230, 550, { steps: 4 });
+  await page.waitForTimeout(400); await page.mouse.up();
+  assert.ok((await at()) > x0 + 20, 'yürümedi');
 
-  // Sat
-  while (await page.$('[data-a="sell"]')) await page.click('[data-a="sell"] >> nth=0');
-  const earned = (await st()).coins;
-  assert.ok(earned > 0);
+  // Ağaçların yanına gidip kes (ileri sarılmış)
+  const visit = (kind, seconds) => page.evaluate(([kind, seconds]) => {
+    const w = __test.world;
+    const t = w.nodes.find((n) => n.kind === kind && !(n.back > 0));
+    w.me.x = t.x - 20; w.me.y = t.y; w.tick(seconds);
+    return w.bag;
+  }, [kind, seconds]);
+  for (let i = 0; i < 3; i++) await visit('tree', 3);
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: `${out}/orman.png` });
+  // Avlan
+  await page.evaluate(() => {
+    const w = __test.world, a = w.beasts[0];
+    for (let i = 0; i < 200 && !(a.back > 0); i++) { w.me.x = a.x - 20; w.me.y = a.y; w.tick(0.1); }
+  });
+  await page.waitForTimeout(1100);
+  await page.click('[data-a="home"]');
+  const depo = (await st()).depo;
+  assert.ok(depo.odun >= 6 && depo.et >= 1, JSON.stringify(depo));
 
-  // Geliştir
-  await page.click('#nav [data-v="atolye"]');
-  await page.click('[data-a="up"]:not([disabled]) >> nth=0');
-  assert.ok(Object.values((await st()).up).some((v) => v === 1));
-  await page.screenshot({ path: `${out}/gelistir.png` });
+  // İnşa et, sat
+  await page.click('#nav [data-v="insa"]');
+  await page.click('[data-v="b:ev"]');
+  assert.strictEqual((await st()).b.ev, 1);
+  await page.screenshot({ path: `${out}/insa.png` });
+  await page.click('#nav [data-v="pazar"]');
+  await page.click('[data-v="et:999"]');
+  assert.ok((await st()).altin > 0);
 
-  // Savaş: düğmelere gerçekten basarak; zamanında savun
-  await page.click('#nav [data-v="savas"]');
-  await page.click('[data-a="fight"]');
-  await page.screenshot({ path: `${out}/savas.png` });
-  for (let i = 0; i < 1200 && (await page.$('#strike')); i++) {
-    const soon = await page.evaluate(() => __test.fight.next - __test.fight.t < 0.35);
-    try {
-      await page.dispatchEvent(soon ? '#guard' : '#strike', 'pointerdown', {}, { timeout: 500 });
-    } catch (e) { break; }
-    await page.waitForTimeout(60);
-  }
-  assert.strictEqual(await page.evaluate(() => __test.fight.done), 'win');
-  assert.strictEqual((await st()).unlocked, 1);
+  // Büyümüş şehir görünümü ve tehlikeli bölge
+  await page.evaluate(() => {
+    const s = LOGIC.newState();
+    Object.assign(s.b, { ev: 4, tezgah: 3, oduncu: 3, demirci: 3, avci: 3, sur: 3 });
+    s.area = 2; __test.state = s;
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${out}/sehir.png` });
+  await page.click('[data-a="trip"]');
+  await page.evaluate(() => { const w = __test.world, a = w.beasts[0]; w.me.x = a.x - 40; w.me.y = a.y; });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${out}/dag.png` });
+  await page.evaluate(() => { __test.world.me.hp = 0; __test.world.tick(0.1); });
+  assert.ok(await page.$('#village'), 'yaralanınca köye dönmedi');
 
-  // Döngü kapanır: yeni bölgede tekrar topla
-  await page.click('[data-a="go"][data-v="topla"] >> nth=0');
-  assert.strictEqual((await st()).zone, 1);
   await page.reload();
-  assert.strictEqual((await st()).unlocked, 1, 'kayıt korunmadı');
+  assert.strictEqual((await st()).b.ev, 4, 'kayıt korunmadı');
   assert.deepStrictEqual(errors, []);
-  console.log(`Tamam: ${gathered} parça toplandı, ${earned} para, ilk bekçi yenildi, döngü tamam.`);
+  console.log('Tamam: yürüdü, kesti, avlandı, kurdu, sattı, hata yok.');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
