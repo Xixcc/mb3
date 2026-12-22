@@ -101,13 +101,14 @@
       const mine = k === 'altin' ? S.altin : S.depo[k] || 0;
       return `<b style="color:${mine >= v ? '#4d7a22' : '#b0432f'}">${v} ${k === 'altin' ? '🪙' : L.ITEMS[k].icon}</b>`;
     }).join(' ') : '';
-    return `<div class="card"><span class="ico">${def.icon}</span><div class="grow"><b>${def.ad} · ${have}/${L.MAX}</b><small>${def.not}</small><small>${price}</small></div>
+    return `<div class="card"><canvas class="thumb" data-kind="${kind}" data-key="${key}" data-lv="${have}"></canvas><div class="grow"><b>${def.ad} · ${have}/${L.MAX}</b><small>${def.not}</small><small>${price}</small></div>
       <button data-a="make" data-v="${kind}:${key}" ${why ? 'disabled' : ''}>${why && why !== 'Malzeme eksik' ? why : have ? 'Büyüt' : 'Kur'}</button></div>`;
   }
   function insa() {
     const scroll = main.querySelector('.card') ? main.scrollTop : 0;
     page('insa', `<h2>Binalar</h2>${Object.entries(L.BUILDINGS).map(([k, d]) => row('b', k, d)).join('')}
       <h2>Aletler</h2>${Object.entries(L.TOOLS).map(([k, d]) => row('t', k, d)).join('')}`);
+    main.querySelectorAll('canvas.thumb').forEach((cv) => ART.icon(cv, cv.dataset.kind, cv.dataset.key, +cv.dataset.lv));
     main.scrollTop = scroll;
   }
   actions.make = (v) => {
