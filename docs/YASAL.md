@@ -12,17 +12,12 @@ Yayından önce bir bilişim hukuku avukatı ve mali müşavirle doğrulatılmal
   yabancı dağıtıcıya temsilci. Ağırlıklı olarak platformları bağlar. İkincil yönetmeliğin
   son hali doğrulanamadı.
 
-## Oyundaki tasarım kararları
-| Karar | Amaç |
-|---|---|
-| Rastgele kapsül yalnızca oynayarak kazanılan yıldızla | Ücret + şans birleşmesin |
-| Vitrin kutusunun tüm sırası önceden görünür | Satın alma anında şans olmasın |
-| Takas, devir, paraya çevirme yok | Ödülün parasal değeri olmasın |
-| Oranlar ve garanti ekranda | Şeffaflık |
-| Yaş grubu, 13 altına satış ve reklam yok, aylık sınır | Çocuk koruması |
-
-**Açık risk:** Kutu bitince gelen yeni kutunun içeriği, son parça alınmadan bilinmez.
-Avukat bunu ve genel olarak Vitrin modelini değerlendirmeli.
+## Gacha veya satış eklenirken korunacak kurallar
+Şu anki sürümde para, reklam ve gacha yok.
+- Parayla şans satılmaz; parayla alınan şey ve sırası önceden görünür.
+- Rastgele açılış yalnızca oynayarak kazanılan para birimiyle; o birim satılmaz.
+- Takas, devir, paraya çevirme yok.
+- Oranlar ekranda; yaş grubu ve harcama sınırı.
 
 ## Key-Drop karşılaştırması
 Arama özetlerine göre Türkiye'de: erişim engeli (14 Şubat 2025, bir hafta sonra kaldırıldı),
@@ -30,7 +25,7 @@ ikinci erişim engeli (Mayıs 2025), 12 Haziran 2025'te siteyi yayınlarında ku
 operasyon (kumara teşvik iddiası; adli kontrolle serbest). İddianame veya mahkeme kararı
 bulunamadı; sitenin tamamen kapandığı doğrulanamadı.
 
-| | Key-Drop | Fener Nöbeti |
+| | Key-Drop | Kuralımız |
 |---|---|---|
 | Parayla rastgele ödül | Var (kasa açma) | Yok |
 | Ödülün para değeri | Var (CS2 skini, satılabilir) | Yok |
@@ -45,7 +40,7 @@ bulunamadı; sitenin tamamen kapandığı doğrulanamadı.
 - [ ] 6502 ve Mesafeli Sözleşmeler Yönetmeliği: ön bilgilendirme, dijital içerikte cayma istisnası
 - [ ] Vergi: mobil uygulama geliştiricisi kazanç istisnası (GVK mükerrer 20/B) şartları
 - [ ] Mağaza kuralları: Google Play ve Apple rastgele ödül oranı ve çocuk politikaları
-- [ ] "Fener Nöbeti" adı için marka araştırması
+- [ ] "Hurdacı" adı için marka araştırması
 
 ## Kaynaklar
 - https://www.pilc.law/tr/turkiye-dijital-oyun-mevzuati/

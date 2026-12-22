@@ -1,145 +1,148 @@
-// Ekonomi ve gacha kuralları. Ekrandan bağımsız; Node ile test edilir.
+// Döngünün tüm kuralları. Ekrandan bağımsız; Node ile test edilir.
 (function (root) {
-  const D = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
-  const byId = Object.fromEntries(D.CHARS.map((c) => [c.id, c]));
-  const PITY_EPIC = 10;
-  const PITY_LEGEND = 40;
-
-  function newState() {
-    return {
-      v: 1, ageBand: null, stars: 150, gems: 120, dust: 0,
-      owned: { kivil: true }, equipped: 'kivil',
-      pity: { epic: 0, legend: 0 }, vitrin: [], vitrinNo: 0,
-      xp: 0, premium: false, claimed: {}, best: 0,
-      daily: { day: '', runs: 0, secs: 0, stars: 0, claimed: {} },
-      spend: { month: '', total: 0, limit: 500, log: [] },
-    };
-  }
-
-  const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
-  const poolOf = (rarity) => D.CHARS.filter((c) => c.rarity === rarity && c.id !== 'kivil');
-
-  function grant(s, id) {
-    const c = byId[id];
-    if (s.owned[id]) {
-      const dust = D.RARITY[c.rarity].dust;
-      s.dust += dust;
-      return { id, dup: true, dust };
-    }
-    s.owned[id] = true;
-    return { id, dup: false, dust: 0 };
-  }
-
-  // ÜCRETSİZ kapsül: yalnızca oynayarak kazanılan yıldızla açılır.
-  function openCapsule(s, rnd = Math.random) {
-    if (s.stars < D.CAPSULE_PRICE) return null;
-    s.stars -= D.CAPSULE_PRICE;
-    s.pity.epic++;
-    s.pity.legend++;
-    let rarity;
-    if (s.pity.legend >= PITY_LEGEND) rarity = 'legend';
-    else {
-      let r = rnd() * 100;
-      rarity = Object.keys(D.RARITY).find((k) => (r -= D.RARITY[k].odds) < 0) || 'common';
-      if (s.pity.epic >= PITY_EPIC && (rarity === 'common' || rarity === 'rare')) rarity = 'epic';
-    }
-    if (rarity === 'epic' || rarity === 'legend') s.pity.epic = 0;
-    if (rarity === 'legend') s.pity.legend = 0;
-    return grant(s, pick(poolOf(rarity), rnd).id);
-  }
-
-  // AÇIK VİTRİN: 10 parçalık kutu önceden dizilir, sıradaki parça ödemeden önce görünür.
-  function fillVitrin(s, rnd = Math.random) {
-    if (s.vitrin.length) return;
-    const ids = [];
-    for (const [rarity, n] of [['common', 5], ['rare', 3], ['epic', 1], ['legend', 1]]) {
-      const pool = poolOf(rarity);
-      for (let i = 0; i < n; i++) {
-        const left = pool.filter((c) => !ids.includes(c.id));
-        ids.push(pick(left.length ? left : pool, rnd).id);
-      }
-    }
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-    s.vitrin = ids;
-    s.vitrinNo++;
-  }
-
-  function buyVitrin(s) {
-    if (!s.vitrin.length || s.gems < D.VITRIN_PRICE) return null;
-    s.gems -= D.VITRIN_PRICE;
-    return grant(s, s.vitrin.shift());
-  }
-
-  function craft(s, id) {
-    const cost = D.RARITY[byId[id].rarity].craft;
-    if (s.owned[id] || s.dust < cost) return false;
-    s.dust -= cost;
-    s.owned[id] = true;
-    return true;
-  }
-
-  // Gerçek para: yaş grubu ve aylık harcama sınırı burada denetlenir.
-  function checkPurchase(s, tl, month) {
-    if (s.ageBand === 'child') return { ok: false, reason: '13 yaş altında satın alma kapalıdır.' };
-    if (s.spend.month !== month) { s.spend.month = month; s.spend.total = 0; }
-    if (s.spend.total + tl > s.spend.limit + 1e-9)
-      return { ok: false, reason: `Aylık harcama sınırın (${s.spend.limit} TL) aşılıyor.` };
-    return { ok: true, needsParent: s.ageBand === 'teen' };
-  }
-
-  function recordPurchase(s, tl, what, month, date) {
-    s.spend.month = month;
-    s.spend.total = Math.round((s.spend.total + tl) * 100) / 100;
-    s.spend.log.unshift({ date, what, tl });
-    s.spend.log.length = Math.min(s.spend.log.length, 50);
-  }
-
-  const MISSIONS = [
-    { id: 'runs', ad: '3 tur oyna', goal: 3, gems: 10 },
-    { id: 'secs', ad: 'Toplam 3 dakika dayan', goal: 180, gems: 15 },
-    { id: 'stars', ad: '40 yıldız topla', goal: 40, gems: 15 },
+  const ITEMS = {
+    teneke:   { ad: 'Teneke', price: 3, color: '#b9c0c7' },
+    bakir:    { ad: 'Bakır tel', price: 7, color: '#d9844a' },
+    disli:    { ad: 'Dişli', price: 12, color: '#8fa3b8' },
+    devre:    { ad: 'Devre kartı', price: 22, color: '#4fbf7a' },
+    motor:    { ad: 'Motor', price: 40, color: '#c96ad0' },
+    cekirdek: { ad: 'Enerji çekirdeği', price: 70, color: '#5ad1ff' },
+  };
+  // drops: [eşya, ağırlık]
+  const ZONES = [
+    { ad: 'Mahalle Hurdalığı', drops: [['teneke', 6], ['bakir', 3], ['disli', 1]], foe: { ad: 'Çöp Bekçisi', icon: '🗑️', hp: 130, atk: 10, coins: 80 } },
+    { ad: 'Eski Fabrika', drops: [['bakir', 5], ['disli', 3], ['devre', 2]], foe: { ad: 'Pres Kolu', icon: '🦾', hp: 320, atk: 18, coins: 200 } },
+    { ad: 'Gemi Mezarlığı', drops: [['disli', 4], ['devre', 4], ['motor', 2]], foe: { ad: 'Paslı Kaptan', icon: '⚓', hp: 650, atk: 30, coins: 450 } },
+    { ad: 'Uydu Çölü', drops: [['devre', 4], ['motor', 4], ['cekirdek', 2]], foe: { ad: 'Düşen Uydu', icon: '🛰️', hp: 1200, atk: 45, coins: 1000 } },
   ];
+  const UPGRADES = {
+    weapon: { ad: 'İngiliz anahtarı', not: 'Vuruş gücü', base: 50 },
+    armor:  { ad: 'Sac zırh', not: 'Can', base: 45 },
+    bag:    { ad: 'Çanta', not: 'Taşıma yeri', base: 30 },
+    speed:  { ad: 'Botlar', not: 'Yürüme hızı', base: 25 },
+    magnet: { ad: 'Mıknatıs', not: 'Toplama alanı', base: 35 },
+  };
+  const MAX_LEVEL = 5;
+  const PARTS = [null, 'disli', 'devre', 'motor', 'cekirdek'];
 
-  function rollDay(s, day) {
-    if (s.daily.day !== day) s.daily = { day, runs: 0, secs: 0, stars: 0, claimed: {} };
-  }
+  const newState = () => ({ coins: 0, bag: {}, up: { weapon: 0, armor: 0, bag: 0, speed: 0, magnet: 0 }, zone: 0, unlocked: 0, market: {}, trips: 0, wins: 0 });
 
-  function finishRun(s, seconds, stars, day) {
-    rollDay(s, day);
-    s.stars += stars;
-    s.best = Math.max(s.best, seconds);
-    s.xp += seconds + stars;
-    s.daily.runs++;
-    s.daily.secs += seconds;
-    s.daily.stars += stars;
-  }
+  const stats = (s) => ({
+    hp: 50 + 30 * s.up.armor,
+    dmg: 7 + 5 * s.up.weapon,
+    cap: 12 + 5 * s.up.bag,
+    speed: 120 + 22 * s.up.speed,
+    magnet: 24 + 10 * s.up.magnet,
+  });
 
-  function claimMission(s, id) {
-    const m = MISSIONS.find((x) => x.id === id);
-    if (!m || s.daily.claimed[id] || s.daily[id] < m.goal) return false;
-    s.daily.claimed[id] = true;
-    s.gems += m.gems;
+  const count = (s) => Object.values(s.bag).reduce((a, n) => a + n, 0);
+
+  function collect(s, id) {
+    if (count(s) >= stats(s).cap) return false;
+    s.bag[id] = (s.bag[id] || 0) + 1;
     return true;
   }
 
-  const passLevel = (s) => Math.min(D.PASS.length, Math.floor(s.xp / D.XP_PER_LEVEL));
-
-  function claimPass(s, level, track) {
-    const key = `${track}${level}`;
-    const row = D.PASS[level - 1];
-    if (!row || s.claimed[key] || passLevel(s) < level || (track === 'premium' && !s.premium)) return null;
-    s.claimed[key] = true;
-    const r = row[track];
-    if (r.gems) s.gems += r.gems;
-    if (r.dust) s.dust += r.dust;
-    if (r.char) grant(s, r.char);
-    return r;
+  function rollItem(zone, rnd = Math.random) {
+    const drops = ZONES[zone].drops;
+    let r = rnd() * drops.reduce((a, d) => a + d[1], 0);
+    return drops.find((d) => (r -= d[1]) < 0)[0];
   }
 
-  const api = { newState, openCapsule, fillVitrin, buyVitrin, craft, checkPurchase, recordPurchase,
-    finishRun, rollDay, claimMission, claimPass, passLevel, grant, byId, MISSIONS, PITY_EPIC, PITY_LEGEND };
+  const price = (s, id) => Math.max(1, Math.round(ITEMS[id].price * (s.market[id] || 1)));
+
+  // Çok satılan malın fiyatı düşer; seferlerle toparlanır.
+  function sell(s, id) {
+    const n = s.bag[id] || 0;
+    if (!n) return 0;
+    const earned = n * price(s, id);
+    s.coins += earned;
+    delete s.bag[id];
+    s.market[id] = Math.max(0.6, (s.market[id] || 1) - 0.025 * n);
+    return earned;
+  }
+
+  function endTrip(s, rnd = Math.random) {
+    s.trips++;
+    for (const id of Object.keys(ITEMS)) {
+      const m = s.market[id] || 1;
+      s.market[id] = Math.min(1.5, Math.max(0.6, m + (1 - m) * 0.35 + (rnd() - 0.5) * 0.4));
+    }
+  }
+
+  function upgradeCost(s, key) {
+    const lv = s.up[key];
+    if (lv >= MAX_LEVEL) return null;
+    return { coins: Math.round(UPGRADES[key].base * Math.pow(2, lv)), part: PARTS[lv], qty: PARTS[lv] ? 2 : 0 };
+  }
+
+  function canUpgrade(s, key) {
+    const c = upgradeCost(s, key);
+    return !!c && s.coins >= c.coins && (!c.part || (s.bag[c.part] || 0) >= c.qty);
+  }
+
+  function upgrade(s, key) {
+    if (!canUpgrade(s, key)) return false;
+    const c = upgradeCost(s, key);
+    s.coins -= c.coins;
+    if (c.part && !(s.bag[c.part] -= c.qty)) delete s.bag[c.part];
+    s.up[key]++;
+    return true;
+  }
+
+  // ---- Savaş ----
+  const STRIKE_CD = 0.9, GUARD_TIME = 0.6, GUARD_CD = 1.3, FOE_EVERY = 2.6, AIM_PERIOD = 1.6;
+
+  function createFight(s, zone) {
+    const me = stats(s), foe = ZONES[zone].foe;
+    return { zone, t: 0, me: me.hp, meMax: me.hp, dmg: me.dmg, foe: foe.hp, foeMax: foe.hp, atk: foe.atk,
+      next: FOE_EVERY, strikeAt: 0, guardAt: 0, guardUntil: 0, done: null };
+  }
+
+  // Nişan imi 0..1 arasında gidip gelir; ortada vurmak daha güçlüdür.
+  const aim = (t) => 1 - Math.abs(((t / AIM_PERIOD) * 2) % 2 - 1);
+
+  function strike(f) {
+    if (f.done || f.t < f.strikeAt) return null;
+    f.strikeAt = f.t + STRIKE_CD;
+    const off = Math.abs(aim(f.t) - 0.5);
+    const kind = off <= 0.075 ? 'tam' : off <= 0.25 ? 'iyi' : 'zayif';
+    const hit = Math.round(f.dmg * { tam: 2, iyi: 1.3, zayif: 0.7 }[kind]);
+    f.foe = Math.max(0, f.foe - hit);
+    if (!f.foe) f.done = 'win';
+    return { kind, hit };
+  }
+
+  function guard(f) {
+    if (f.done || f.t < f.guardAt) return false;
+    f.guardAt = f.t + GUARD_CD;
+    f.guardUntil = f.t + GUARD_TIME;
+    return true;
+  }
+
+  function tick(f, dt) {
+    if (f.done) return null;
+    f.t += dt;
+    if (f.t < f.next) return null;
+    f.next += FOE_EVERY;
+    const blocked = f.t <= f.guardUntil;
+    const hit = Math.round(f.atk * (blocked ? 0.2 : 1));
+    f.me = Math.max(0, f.me - hit);
+    if (!f.me) f.done = 'lose';
+    return { hit, blocked };
+  }
+
+  function claimWin(s, f) {
+    if (f.done !== 'win' || f.claimed) return 0;
+    f.claimed = true;
+    const coins = ZONES[f.zone].foe.coins;
+    s.coins += coins;
+    s.wins++;
+    if (f.zone === s.unlocked && s.unlocked < ZONES.length - 1) { s.unlocked++; s.zone = s.unlocked; }
+    return coins;
+  }
+
+  const api = { ITEMS, ZONES, UPGRADES, MAX_LEVEL, FOE_EVERY, newState, stats, count, collect, rollItem,
+    price, sell, endTrip, upgradeCost, canUpgrade, upgrade, createFight, aim, strike, guard, tick, claimWin };
   if (typeof module !== 'undefined') module.exports = api; else root.LOGIC = api;
 })(this);

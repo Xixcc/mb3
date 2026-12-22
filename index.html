@@ -3,23 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Fener Nöbeti</title>
-<meta name="claude:search" content="Tek elle oynanan hayatta kalma oyunu: parmağı sürükleyip gölgelerden kaç, fener kendiliğinden ateş eder. Toplanabilir fenerler, açık oranlı kapsül ve tüm sırası görünen vitrin içeren bir test sürümü. Ödemeler taklittir.">
+<title>Hurdacı</title>
+<meta name="claude:search" content="Tek elle oynanan bir döngü oyunu: hurdalıkta malzeme topla, pazarda sat, atölyede geliştir, bölge bekçisiyle savaş ve yeni bölgede tekrar topla. Parmakla sürükleme ve iki büyük savaş düğmesiyle oynanır.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
-  <canvas id="c" aria-label="Oyun alanı"></canvas>
-  <div id="hud" hidden>
-    <i id="h-bar"></i><span id="h-time">0:00</span><span id="h-level">Sv 1</span><span id="h-hp"></span><span id="h-stars">★ 0</span>
-    <button id="pause" aria-label="Duraklat">II</button>
-  </div>
-  <div id="screen"></div>
+  <header id="top"></header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
   <div id="toast" role="status"></div>
 </div>
-<script src="js/data.js"></script>
 <script src="js/logic.js"></script>
-<script src="js/game.js"></script>
+<script src="js/field.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

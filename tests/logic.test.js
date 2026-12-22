@@ -1,69 +1,69 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const D = require('../js/data.js');
 const L = require('../js/logic.js');
 
-const seeded = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+// Sabit beceride oyuncu: her fırsatta vurur; perfect ise imin ortasını bekler, block ise savunur.
+function play(s, zone, { perfect = false, block = false } = {}) {
+  const f = L.createFight(s, zone);
+  for (let i = 0; i < 60 * 300 && !f.done; i++) {
+    if (!perfect || Math.abs(L.aim(f.t) - 0.5) < 0.05) L.strike(f);
+    if (block && f.next - f.t < 0.3) L.guard(f);
+    L.tick(f, 1 / 60);
+  }
+  return f;
+}
+const maxed = () => { const s = L.newState(); for (const k in s.up) s.up[k] = L.MAX_LEVEL; return s; };
 
-test('oranların toplamı 100', () => {
-  assert.strictEqual(Object.values(D.RARITY).reduce((a, r) => a + r.odds, 0), 100);
+test('çanta sınırı aşılamaz', () => {
+  const s = L.newState();
+  for (let i = 0; i < 50; i++) L.collect(s, 'teneke');
+  assert.strictEqual(L.count(s), L.stats(s).cap);
 });
 
-test('garanti: en kötü şansta bile 10 açılışta destansı, 40 açılışta efsane', () => {
+test('satış para verir, fiyatı düşürür, boş satış bir şey yapmaz', () => {
   const s = L.newState();
-  s.stars = 100 * D.CAPSULE_PRICE;
-  const got = Array.from({ length: 100 }, () => L.byId[L.openCapsule(s, () => 0).id].rarity);
-  let e = 0, l = 0;
-  for (const r of got) {
-    e = r === 'epic' || r === 'legend' ? 0 : e + 1;
-    l = r === 'legend' ? 0 : l + 1;
-    assert.ok(e < L.PITY_EPIC && l < L.PITY_LEGEND);
+  s.bag.teneke = 10;
+  assert.strictEqual(L.sell(s, 'teneke'), 30);
+  assert.strictEqual(s.coins, 30);
+  assert.ok(L.price(s, 'teneke') < 3);
+  assert.strictEqual(L.sell(s, 'teneke'), 0);
+});
+
+test('geliştirme para ve parça ister', () => {
+  const s = L.newState();
+  s.coins = 1000;
+  assert.ok(L.upgrade(s, 'weapon'));
+  assert.ok(!L.upgrade(s, 'weapon'), 'parçasız geliştirme olmamalı');
+  s.bag.disli = 2;
+  assert.ok(L.upgrade(s, 'weapon'));
+  assert.strictEqual(s.bag.disli, undefined);
+});
+
+test('her seviyenin parçası o ana kadar açılan bölgelerde bulunur (kilitlenme yok)', () => {
+  const where = (id) => L.ZONES.findIndex((z) => z.drops.some((d) => d[0] === id));
+  const s = L.newState();
+  const zones = [0, 0, 1, 2, 3];
+  for (let lv = 0; lv < L.MAX_LEVEL; lv++) {
+    s.up.weapon = lv;
+    const c = L.upgradeCost(s, 'weapon');
+    if (c.part) assert.ok(where(c.part) <= zones[lv], c.part);
   }
 });
 
-test('gözlenen oranlar ilan edilenin altında değil', () => {
-  const rnd = seeded(7), s = L.newState(), n = 100000, count = {};
-  s.stars = n * D.CAPSULE_PRICE;
-  for (let i = 0; i < n; i++) { const r = L.byId[L.openCapsule(s, rnd).id].rarity; count[r] = (count[r] || 0) + 1; }
-  assert.ok(count.legend / n >= 0.01);
-  assert.ok((count.epic + count.legend) / n >= 0.08);
+test('ilk bekçi gelişmemiş ve savunmasız oyuncuyu yener, savunan yenilmez', () => {
+  assert.strictEqual(play(L.newState(), 0).done, 'lose');
+  assert.strictEqual(play(L.newState(), 0, { block: true }).done, 'win');
 });
 
-test('vitrin: satın alınan, gösterilenin aynısı; 10 parçada tam 1 efsane', () => {
+test('tam gelişmiş oyuncu savunarak her bekçiyi yener; son bekçi yeni başlayana kapalı', () => {
+  for (let z = 0; z < L.ZONES.length; z++) assert.strictEqual(play(maxed(), z, { block: true }).done, 'win', `bölge ${z}`);
+  assert.strictEqual(play(L.newState(), 3, { perfect: true, block: true }).done, 'lose');
+});
+
+test('zafer ödülü bir kez alınır ve sıradaki bölgeyi açar', () => {
   const s = L.newState();
-  s.gems = 10 * D.VITRIN_PRICE;
-  L.fillVitrin(s, seeded(3));
-  assert.strictEqual(s.vitrin.length, 10);
-  assert.strictEqual(s.vitrin.filter((id) => L.byId[id].rarity === 'legend').length, 1);
-  while (s.vitrin.length) {
-    const shown = s.vitrin[0];
-    assert.strictEqual(L.buyVitrin(s).id, shown);
-  }
-  assert.strictEqual(s.gems, 0);
-});
-
-test('parayla alınan hiçbir şey rastgele kapsül parası (yıldız) vermez', () => {
-  for (const row of D.PASS) for (const r of [row.free, row.premium]) assert.strictEqual(r.stars, undefined);
-  for (const p of D.GEM_PACKS) assert.strictEqual(p.stars, undefined);
-});
-
-test('harcama sınırı, çocuk engeli ve veli onayı', () => {
-  const s = L.newState();
-  s.ageBand = 'child';
-  assert.strictEqual(L.checkPurchase(s, 10, '2026-12').ok, false);
-  s.ageBand = 'teen';
-  assert.strictEqual(L.checkPurchase(s, 10, '2026-12').needsParent, true);
-  L.recordPurchase(s, 495, 'x', '2026-12', '2026-12-22');
-  assert.strictEqual(L.checkPurchase(s, 39.99, '2026-12').ok, false);
-  assert.strictEqual(L.checkPurchase(s, 39.99, '2027-01').ok, true);
-});
-
-test('sezon ve görev ödülü iki kez alınamaz', () => {
-  const s = L.newState();
-  L.finishRun(s, 400, 50, 'gun');
-  assert.ok(L.claimPass(s, 1, 'free'));
-  assert.strictEqual(L.claimPass(s, 1, 'free'), null);
-  assert.strictEqual(L.claimPass(s, 1, 'premium'), null);
-  assert.strictEqual(L.claimMission(s, 'secs'), true);
-  assert.strictEqual(L.claimMission(s, 'secs'), false);
+  const f = play(s, 0, { block: true });
+  assert.strictEqual(L.claimWin(s, f), 80);
+  assert.strictEqual(L.claimWin(s, f), 0);
+  assert.strictEqual(s.unlocked, 1);
 });
