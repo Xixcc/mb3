@@ -74,7 +74,7 @@
     function doDash() {
       if (over || dashCd > 0) return false;
       dash = 0.17; dashCd = DASH_CD; me.safe = Math.max(me.safe, 0.35);
-      buzz(20);
+      buzz(20); SFX.play('atil');
       return true;
     }
 
@@ -91,6 +91,7 @@
       }
       if (!got.length) floats.push({ x, y: y - 34, text: 'Çanta dolu', life: 1.1 });
       buzz(25);
+      if (got.length) SFX.play('topla');
     }
 
     function end(dead) {
@@ -139,7 +140,7 @@
         const hunts = d.atk && (a.angry || dist < (a.type === 'kurt' ? 150 : 90));
         if (hunts && dist < 260) {
           if (dist > 24) dir = Math.atan2(me.y - a.y, me.x - a.x);
-          else if (a.cd <= 0 && me.safe <= 0) { me.hp -= d.atk; me.safe = 0.5; a.cd = 1.3; shake = 1; buzz(60); floats.push({ x: me.x, y: me.y - 40, text: `-${d.atk} ❤`, life: 1 }); burst(me.x, me.y - 22, '#d0493a', 7); }
+          else if (a.cd <= 0 && me.safe <= 0) { me.hp -= d.atk; me.safe = 0.5; a.cd = 1.3; shake = 1; buzz(60); SFX.play('yara'); floats.push({ x: me.x, y: me.y - 40, text: `-${d.atk} ❤`, life: 1 }); burst(me.x, me.y - 22, '#d0493a', 7); }
         } else if (!d.atk && (dist < 70 || a.angry) && dist < 200) {
           dir = Math.atan2(a.y - me.y, a.x - me.x);
           speed *= a.angry ? 1 : 0.8;
@@ -172,16 +173,16 @@
         if (me.cd <= 0) {
           me.swing = 1;
           if (prey) {
-            shake = Math.max(shake, 0.25); buzz(12);
+            shake = Math.max(shake, 0.25); buzz(12); SFX.play('vur');
             me.cd = 0.65; prey.hp -= st.dmg; prey.flash = 0.12; prey.angry = true;
             floats.push({ x: prey.x, y: prey.y - 30, text: `${st.dmg}`, life: 0.6 });
             burst(prey.x, prey.y - 18, '#fff', 5, 2.5);
             if (prey.hp <= 0) { loot(BEASTS[prey.type].loot, prey.x, prey.y); prey.back = 14; }
           } else {
-            me.cd = 0.55; node.hp -= st.chop; node.shake = 0.25; buzz(10);
+            me.cd = 0.55; node.hp -= st.chop; node.shake = 0.25; buzz(10); SFX.play(node.kind === 'tree' ? 'odun' : 'tas');
             if (node.kind === 'tree') { burst(node.x - me.face * 6, node.y - 14, '#e2b878', 6); burst(node.x, node.y - 45, '#6fae45', 4, 3.5); }
             else burst(node.x, node.y - 14, '#c3cad1', 7);
-            if (node.hp <= 0) { loot(node.kind === 'tree' ? { odun: 3 } : { tas: 2 }, node.x, node.y); node.back = 18; node.fallen = 0.7; shake = Math.max(shake, 0.55); buzz(35); node.side = me.face; burst(node.x, node.y - 6, 'rgba(225,205,160,.8)', 10, 5); }
+            if (node.hp <= 0) { loot(node.kind === 'tree' ? { odun: 3 } : { tas: 2 }, node.x, node.y); node.back = 18; node.fallen = 0.7; shake = Math.max(shake, 0.55); buzz(35); SFX.play('devril'); node.side = me.face; burst(node.x, node.y - 6, 'rgba(225,205,160,.8)', 10, 5); }
           }
         }
       }

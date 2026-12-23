@@ -394,7 +394,6 @@
       if (k < 0.45 && area !== 2) { const col = ['#fff', '#ffd23a', '#e8799a', '#c79af0'][i % 4]; for (let p = 0; p < 4; p++) dot(c, x + Math.cos(p * 1.57) * 2.4, y + Math.sin(p * 1.57) * 2.4, 1.7, col); dot(c, x, y, 1.3, '#d08a1e'); }
       else if (k < 0.7) oval(c, x, y, 2 + r() * 4, 1.5 + r() * 2.5, area === 2 ? '#8d8b86' : '#a9a58c');
       else if (k < 0.82 && area === 1) { dot(c, x, y - 4, 4, '#c8453a'); dot(c, x - 1.5, y - 5, 1, '#fff'); box(c, x - 1, y - 3, 2.5, 4, '#f1e6cf'); }
-      else if (k >= 0.82 && k < 0.838) { limb(c, x - 14, y, x + 13, y - 3, '#8a5a2b', 7); oval(c, x + 13, y - 3, 3, 4.2, '#dcb176'); }
       else if (k < 0.9) { const tuft = [[-6, 0, 6], [5, 0, 6], [0, -5, 7]]; for (const [dx, dy, rr] of tuft) dot(c, x + dx, y + dy, rr + 1.3, '#3a4a22'); for (const [dx, dy, rr] of tuft) dot(c, x + dx, y + dy, rr, area === 2 ? '#7f8a5a' : '#4f8a3a'); dot(c, x - 1, y - 8, 2.5, 'rgba(255,255,200,.35)'); }
     }
     // Dünyanın kenarı: sık ağaç duvarı

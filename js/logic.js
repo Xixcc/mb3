@@ -7,6 +7,7 @@
     deri: { ad: 'Deri', icon: '🟫', price: 14 },
   };
   const MAX = 5;
+  const MIN_LOAD = 6;
   // cost[seviye] = sıradaki seviyenin bedeli
   const BUILDINGS = {
     ev: { ad: 'Ev', icon: '🏠', not: 'Can artar, yeni bölgeler açılır', cost: [
@@ -91,8 +92,10 @@
   // Seferden dönüş: çanta depoya boşalır, fiyatlar değişir, binalar üretir.
   function returnHome(s, bag, seconds, rnd = Math.random) {
     for (const [k, v] of Object.entries(bag)) s.depo[k] = (s.depo[k] || 0) + v;
+    const carried = Object.values(bag).reduce((a, n) => a + n, 0);
     const made = {};
-    if (seconds >= 15) {
+    // Boş çantayla bekleyip bedava üretim almak sefer sayılmaz
+    if (seconds >= 15 && carried >= MIN_LOAD) {
       s.trips++;
       if (s.b.oduncu) made.odun = 3 * s.b.oduncu;
       if (s.b.avci) { made.et = s.b.avci; if (s.b.avci > 1) made.deri = Math.floor(s.b.avci / 2); }

@@ -31,8 +31,8 @@ test('binalar yalnızca gerçek bir seferden sonra üretir', () => {
   const s = L.newState();
   s.b.oduncu = 2;
   assert.deepStrictEqual(L.returnHome(s, {}, 3), {});
-  assert.deepStrictEqual(L.returnHome(s, { tas: 2 }, 30), { odun: 6 });
-  assert.strictEqual(s.depo.tas, 2);
+  assert.deepStrictEqual(L.returnHome(s, { tas: 6 }, 30), { odun: 6 });
+  assert.strictEqual(s.depo.tas, 6);
 });
 
 test('kilitlenme yok: kamptan her binanın en üst seviyesine ulaşılabilir', () => {
@@ -56,4 +56,13 @@ test('kilitlenme yok: kamptan her binanın en üst seviyesine ulaşılabilir', (
   }
   assert.deepStrictEqual([...Object.values(s.b), ...Object.values(s.t)], Array(9).fill(L.MAX));
   assert.strictEqual(L.title(s), 'Şehir');
+});
+
+test('boş çantayla beklemek üretim vermez', () => {
+  const s = L.newState();
+  s.b.oduncu = 3;
+  L.returnHome(s, {}, 60);
+  assert.strictEqual(s.depo.odun || 0, 0);
+  L.returnHome(s, { odun: 6 }, 60);
+  assert.strictEqual(s.depo.odun, 15);
 });

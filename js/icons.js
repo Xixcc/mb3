@@ -14,6 +14,8 @@
     pazar: `<circle cx="12" cy="20" r="8" fill="#ffd96b" ${S}/><circle cx="20" cy="13" r="9" fill="#ffbe2e" ${S}/><circle cx="20" cy="13" r="4" fill="none" stroke="#c4830c" stroke-width="2"/>`,
     insa: `<path d="M7 27l12-13" stroke="#33200f" stroke-width="7" stroke-linecap="round"/><path d="M7 27l12-13" stroke="#c8905a" stroke-width="3.4" stroke-linecap="round"/><path d="M13 8l6-5 11 11-5 5-4-3-3 2-4-5 2-2z" fill="#c9d2da" ${S}/>`,
     balta: `<path d="M7 28L21 9" stroke="#33200f" stroke-width="7" stroke-linecap="round"/><path d="M7 28L21 9" stroke="#c8905a" stroke-width="3.4" stroke-linecap="round"/><path d="M15 6l8-3c6 3 8 9 6 14l-7-3z" fill="#dfe6ec" ${S}/>`,
+    ses: `<path d="M5 12h6l8-7v22l-8-7H5z" fill="#ffd96b" ${S}/><path d="M23 11c3 3 3 7 0 10M26 7c5 5 5 13 0 18" fill="none" ${S}/>`,
+    sessiz: `<path d="M5 12h6l8-7v22l-8-7H5z" fill="#cbbd9c" ${S}/><path d="M22 12l8 8M30 12l-8 8" stroke="#e5533c" stroke-width="3" stroke-linecap="round"/>`,
     atil: `<path d="M17 3L6 18h8l-2 11 13-17h-8z" fill="#ffd96b" ${S}/>`,
     kilit: `<path d="M10 15V11c0-8 12-8 12 0v4" fill="none" stroke="#33200f" stroke-width="5"/><path d="M10 15V11c0-8 12-8 12 0v4" fill="none" stroke="#c9d2da" stroke-width="2"/><rect x="6" y="14" width="20" height="15" rx="4" fill="#ffbe2e" ${S}/><circle cx="16" cy="21" r="2.5" fill="#33200f"/>`,
   };

@@ -82,6 +82,16 @@ const assert = require('assert');
   await page.reload();
   assert.strictEqual((await st()).b.ev, 4, 'kayıt korunmadı');
   assert.deepStrictEqual(errors, []);
+  // Sefer ortasında uygulama kapanırsa çanta korunur
+  const before = (await st()).depo.odun || 0;
+  await page.click('[data-a="trip"]');
+  await page.evaluate(() => { __test.world.bag.odun = 5; });
+  await page.reload();
+  assert.strictEqual((await st()).depo.odun, before + 5, 'çanta kayboldu');
+  // Ses düğmesi kalıcı
+  await page.click('#top .sound');
+  await page.reload();
+  assert.strictEqual((await st()).sessiz, true, 'ses ayarı korunmadı');
   // Küçük telefonda ana düğme ekranda kalmalı
   await page.setViewportSize({ width: 360, height: 640 });
   await page.evaluate(() => { __test.state = __test.state; });

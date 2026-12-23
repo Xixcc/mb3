@@ -12,6 +12,14 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2400);
   }
+  // Uygulama sefer ortasında kapanırsa çanta kaybolmasın
+  if (S.pend) { for (const [k, v] of Object.entries(S.pend)) S.depo[k] = (S.depo[k] || 0) + v; delete S.pend; save(); }
+  const stash = () => { if (world) { S.pend = { ...world.bag }; save(); } };
+  addEventListener('pagehide', stash);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stash(); });
+
+  SFX.muted = !!S.sessiz;
+  const soundButton = (cls) => `<button class="sound ${cls}" data-a="sound" aria-label="${S.sessiz ? 'Sesi aç' : 'Sesi kapat'}">${I(S.sessiz ? 'sessiz' : 'ses')}</button>`;
   const list = (o) => Object.entries(o).filter(([, n]) => n).map(([id, n]) => `<span>${I(id)}${n}</span>`).join('');
 
   const NEXT_TITLE = [1, 6, 14, 22];
@@ -20,7 +28,7 @@
     const prev = [0, ...NEXT_TITLE].filter((n) => n <= lv).pop();
     const fill = next ? ((lv - prev) / (next - prev)) * 100 : 100;
     top_.innerHTML = `<div class="row"><div class="plaque"><b>${L.title(S)}</b><div class="bar" title="Sıradaki unvana"><i style="width:${Math.max(6, fill)}%"></i></div></div>
-        <span class="pill">${I('nufus')}${L.population(S)}</span><span class="pill gold">${I('altin')}${S.altin}</span></div>
+        <span class="pill">${I('nufus')}${L.population(S)}</span><span class="pill gold">${I('altin')}${S.altin}</span>${soundButton('')}</div>
       <div class="row stock">${Object.keys(L.ITEMS).map((id) => `<span class="pill" title="${L.ITEMS[id].ad}">${I(id)}${S.depo[id] || 0}</span>`).join('')}</div>`;
   }
   const TABS = [['koy', 'Köy'], ['pazar', 'Pazar'], ['insa', 'İnşa']];
@@ -104,7 +112,7 @@
         <div class="meter load">${I('canta')}<div class="bar"><i id="bagbar"></i></div><b id="bagtext"></b></div>
         <div id="loot"></div>
       </div>
-      <span class="where">${L.AREAS[S.area].ad}</span>
+      <span class="where">${L.AREAS[S.area].ad}</span>${soundButton('onmap')}
       <button class="round home" data-a="home">${I('koy')}<span>Köye dön</span></button>
       <button class="round dash" id="dash" data-a="dash">${I('atil')}<span>Atıl</span></button>`;
     let shown = '';
@@ -123,7 +131,7 @@
       done({ bag, seconds, dead }) {
         const made = L.returnHome(S, bag, seconds);
         app.classList.remove('full');
-        save(); koy();
+        delete S.pend; save(); koy();
         const got = list(bag);
         toast(dead ? `Yaralandın! Yükün yarısı kaldı ${got}` : `${got ? `Depoya ${got}` : 'Çanta boş döndün'}${list(made) ? ` · köyden ${list(made)}` : ''}`);
       },
@@ -131,6 +139,10 @@
     // Atıl düğmesi basar basmaz çalışsın (diğer parmak kumandadayken de)
     el.dash.addEventListener('pointerdown', () => world && world.dash());
     window.__test.world = world;
+  };
+  actions.sound = () => {
+    S.sessiz = !S.sessiz; SFX.muted = S.sessiz; save();
+    document.querySelectorAll('.sound').forEach((b) => { b.innerHTML = I(S.sessiz ? 'sessiz' : 'ses'); b.setAttribute('aria-label', S.sessiz ? 'Sesi aç' : 'Sesi kapat'); });
   };
   actions.dash = () => world && world.dash();
   actions.home = () => world && world.leave();
@@ -148,7 +160,7 @@
   actions.sell = (v) => {
     const [id, n] = v.split(':');
     const got = L.sell(S, id, +n);
-    save(); pazar(); toast(`Satıldı ${I('altin')}+${got}`);
+    save(); pazar(); SFX.play('para'); toast(`Satıldı ${I('altin')}+${got}`);
   };
 
   function row(kind, key, def) {
@@ -181,7 +193,7 @@
     const [kind, key] = v.split(':');
     const before = L.title(S);
     if (!L.make(S, kind, key)) return;
-    save(); insa();
+    save(); insa(); SFX.play('insa');
     main.querySelector(`[data-row="${key}"]`).classList.add('built');
     toast(L.title(S) !== before ? `Artık bir ${L.title(S).toLocaleLowerCase('tr')}!` : 'Hazır!');
   };
