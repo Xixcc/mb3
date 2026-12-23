@@ -1,4 +1,4 @@
-# Yurt Kur
+# Ocakbaşı
 
 Tek elle oynanan şehir kurma oyunu. Tek başına bir insan kamp ateşinden şehre uzanır.
 

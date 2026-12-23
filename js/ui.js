@@ -1,5 +1,5 @@
 (function () {
-  const L = LOGIC, I = ICON.html, KEY = 'yurtkur-v1';
+  const L = LOGIC, I = ICON.html, KEY = 'yurtkur-v1'; // eski ad; değiştirilirse kayıtlar kaybolur
   const $ = (id) => document.getElementById(id);
   const app = $('app'), main = $('main'), nav = $('nav'), top_ = $('top');
   let S = L.newState();

@@ -1,6 +1,6 @@
 # KAAN_DURUM
 
-Oyun: Yurt Kur (çalışma adı)
+Oyun: Ocakbaşı
 Hedef platform: belirlenmedi (mobil; şu an tarayıcıda çalışan prototip)
 Aşama: prototip
 Çekirdek döngü: ağaç kes, taş kır, avlan; köye dön, sat ya da inşa et, güçlen, daha uzağa git.
@@ -14,7 +14,7 @@ Son güncelleme: 2026-12-23
 
 ## Bekleyenler (çıkıştan önce)
 
-- Oyun adı: "Yurt-Kur", Kredi ve Yurtlar Kurumu'nun kısaltması; ad değişikliği ve marka kontrolü | Kaynak: Kaan
+- "Ocakbaşı" adı için marka kontrolü (kısa web aramasında aynı adlı mobil oyun görülmedi; bu marka araştırması değil) | Kaynak: Kaan
 - Gerçek telefonda akıcılık, ısınma ve dokunmatik kontrol testi | Kaynak: Kaan
 - Denge: oyunun bitiş süresi oyuncuyla ölçülmedi | Kaynak: Kaan
 - Mağaza paketi (uygulamaya sarma), gizlilik metni, yaş derecelendirmesi | Kaynak: Kaan / Burak
@@ -27,7 +27,7 @@ Son güncelleme: 2026-12-23
 
 ## Kararlar
 
-- belirlenmedi
+- 2026-12-23 | Oyunun adı "Ocakbaşı" | "Yurt-Kur", Kredi ve Yurtlar Kurumu'nun kısaltması
 
 ## Tamamlananlar
 
