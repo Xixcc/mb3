@@ -15,7 +15,7 @@ Son güncelleme: 2026-12-23
 ## Bekleyenler (çıkıştan önce)
 
 - "Ocakbaşı" ve "Emberstead" için marka sicili kontrolü (USPTO, EUIPO, TÜRKPATENT) | Kaynak: Kaan
-  - Not: kısa web aramasında aynı adlı mobil oyun görülmedi; bu marka araştırması değil
+  - 2026-12-23 web araması: Steam'de "Emberstead Chronicles" (Trash Panda Studios, yakında) görünüyor, sayfa açılıp doğrulanamadı. "Ocakbaşı" için kayıt görülmedi. Resmi siciller taranmadı.
 - Gerçek telefonda akıcılık, ısınma ve dokunmatik kontrol testi | Kaynak: Kaan
 - Denge: oyunun bitiş süresi oyuncuyla ölçülmedi | Kaynak: Kaan
 - Mağaza paketi (uygulamaya sarma), gizlilik metni, yaş derecelendirmesi | Kaynak: Kaan / Burak
