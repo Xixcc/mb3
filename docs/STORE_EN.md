@@ -1,6 +1,6 @@
 # English store listing (draft)
 
-Name: Emberstead (in Turkey the game is called Ocakbaşı). No trademark registry search done yet.
+Name: Kindlestead (in Turkey the game is called Ocakbaşı). No trademark registry search done yet.
 
 Short description: Chop, hunt and build: grow one campfire into a city, with one thumb.
 

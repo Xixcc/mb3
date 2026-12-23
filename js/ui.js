@@ -21,7 +21,7 @@
   // Dil: seçim kayıtlıysa o, değilse telefonun dili
   const setLang = (l) => {
     document.documentElement.lang = I18N.setLang(l);
-    document.title = l === 'en' ? 'Emberstead' : 'Ocakbaşı'; // yurt dışı adı
+    document.title = l === 'en' ? 'Kindlestead' : 'Ocakbaşı'; // yurt dışı adı
   };
   setLang(S.dil || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en'));
 

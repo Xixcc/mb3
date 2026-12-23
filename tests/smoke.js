@@ -111,7 +111,7 @@ const assert = require('assert');
   }
   await page.reload();
   assert.strictEqual(await page.evaluate(() => document.documentElement.lang), 'en', 'dil korunmadı');
-  assert.strictEqual(await page.title(), 'Emberstead');
+  assert.strictEqual(await page.title(), 'Kindlestead');
   const us = await browser.newPage({ locale: 'en-US' });
   await us.goto('file://' + path.resolve(__dirname, '../index.html'));
   assert.strictEqual(await us.evaluate(() => document.documentElement.lang), 'en', 'telefon dili izlenmiyor');
