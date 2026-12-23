@@ -17,5 +17,7 @@ Tek elle oynanan şehir kurma oyunu. Tek başına bir insan kamp ateşinden şeh
     node --test tests/logic.test.js
     NODE_PATH=$(npm root -g) node tests/smoke.js /tmp
 
+Dil: Türkçe ve İngilizce (`js/i18n.js`); telefon dili Türkçe değilse İngilizce açılır. İngilizce mağaza taslağı: `docs/STORE_EN.md`.
+
 Henüz yok: gacha, gerçek ödeme, reklam. Yasal notlar: `docs/YASAL.md`.
 Yazı tipi: Baloo 2 (`fonts/`, lisansı `fonts/OFL.txt`).

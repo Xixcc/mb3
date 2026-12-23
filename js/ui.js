@@ -18,8 +18,12 @@
   addEventListener('pagehide', stash);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stash(); });
 
+  // Dil: seçim kayıtlıysa o, değilse telefonun dili
+  const setLang = (l) => { document.documentElement.lang = I18N.setLang(l); };
+  setLang(S.dil || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en'));
+
   SFX.muted = !!S.sessiz;
-  const soundButton = (cls) => `<button class="sound ${cls}" data-a="sound" aria-label="${S.sessiz ? 'Sesi aç' : 'Sesi kapat'}">${I(S.sessiz ? 'sessiz' : 'ses')}</button>`;
+  const soundButton = (cls) => `<button class="sound ${cls}" data-a="sound" aria-label="${T(S.sessiz ? 'Sesi aç' : 'Sesi kapat')}">${I(S.sessiz ? 'sessiz' : 'ses')}</button>`;
   const list = (o) => Object.entries(o).filter(([, n]) => n).map(([id, n]) => `<span>${I(id)}${n}</span>`).join('');
 
   const NEXT_TITLE = [1, 6, 14, 22];
@@ -27,9 +31,9 @@
     const lv = L.cityLevel(S), next = NEXT_TITLE.find((n) => n > lv);
     const prev = [0, ...NEXT_TITLE].filter((n) => n <= lv).pop();
     const fill = next ? ((lv - prev) / (next - prev)) * 100 : 100;
-    top_.innerHTML = `<div class="row"><div class="plaque"><b>${L.title(S)}</b><div class="bar" title="Sıradaki unvana"><i style="width:${Math.max(6, fill)}%"></i></div></div>
-        <span class="pill">${I('nufus')}${L.population(S)}</span><span class="pill gold">${I('altin')}${S.altin}</span>${soundButton('')}</div>
-      <div class="row stock">${Object.keys(L.ITEMS).map((id) => `<span class="pill" title="${L.ITEMS[id].ad}">${I(id)}${S.depo[id] || 0}</span>`).join('')}</div>`;
+    top_.innerHTML = `<div class="row"><div class="plaque"><b>${T(L.title(S))}</b><div class="bar" title="${T('Sıradaki unvana')}"><i style="width:${Math.max(6, fill)}%"></i></div></div>
+        <span class="pill">${I('nufus')}${L.population(S)}</span><span class="pill gold">${I('altin')}${S.altin}</span>${soundButton('')}<button class="lang" data-a="lang" aria-label="${T('Dili değiştir')}">${I18N.lang === 'tr' ? 'EN' : 'TR'}</button></div>
+      <div class="row stock">${Object.keys(L.ITEMS).map((id) => `<span class="pill" title="${T(L.ITEMS[id].ad)}">${I(id)}${S.depo[id] || 0}</span>`).join('')}</div>`;
   }
   const TABS = [['koy', 'Köy'], ['pazar', 'Pazar'], ['insa', 'İnşa']];
   const canBuild = () => Object.keys(L.BUILDINGS).filter((k) => !L.blocked(S, 'b', k));
@@ -40,7 +44,7 @@
   function page(tab, html) {
     stop(); app.classList.remove('trip'); app.dataset.tab = tab; header();
     const n = canBuild().length + Object.keys(L.TOOLS).filter((k) => !L.blocked(S, 't', k)).length;
-    nav.innerHTML = TABS.map(([id, ad]) => `<button data-a="go" data-v="${id}" class="${id === tab ? 'on' : ''}">${I(id)}<span>${ad}</span>${id === 'insa' && n ? `<em>${n}</em>` : ''}</button>`).join('');
+    nav.innerHTML = TABS.map(([id, ad]) => `<button data-a="go" data-v="${id}" class="${id === tab ? 'on' : ''}">${I(id)}<span>${T(ad)}</span>${id === 'insa' && n ? `<em>${n}</em>` : ''}</button>`).join('');
     main.innerHTML = html;
   }
 
@@ -75,7 +79,7 @@
   // Sıradaki hedef: önce ev, ev bitince en ucuz bina
   function goalCard() {
     const open = Object.keys(L.BUILDINGS).filter((k) => L.buildCost(S, k));
-    if (!open.length) return '<div class="quest"><div class="grow"><b>Şehrin tamam!</b><small>Bütün binalar en üst seviyede.</small></div></div>';
+    if (!open.length) return `<div class="quest"><div class="grow"><b>${T('Şehrin tamam!')}</b><small>${T('Bütün binalar en üst seviyede.')}</small></div></div>`;
     const ready = canBuild();
     const sum = (k) => Object.values(L.buildCost(S, k)).reduce((a, n) => a + n, 0);
     const key = ready.includes('ev') || S.b.ev === 0 ? 'ev' : ready[0] || (open.includes('ev') ? 'ev' : open.sort((a, b) => sum(a) - sum(b))[0]);
@@ -84,20 +88,20 @@
       const have = id === 'altin' ? S.altin : S.depo[id] || 0;
       return `<span class="need ${have >= need ? 'ok' : ''}">${I(id)}${Math.min(have, need)}/${need}<i style="width:${Math.min(100, (have / need) * 100)}%"></i></span>`;
     }).join('');
-    const name = key === 'ev' && S.b.ev === 0 ? 'Kulübeni kur' : `${d.ad}: ${S.b[key] ? 'büyüt' : 'kur'}`;
+    const name = key === 'ev' && S.b.ev === 0 ? T('Kulübeni kur') : T(S.b[key] ? '{0}: büyüt' : '{0}: kur', T(d.ad));
     return `<div class="quest"><div class="grow"><b>${name}</b><div class="needs">${parts}</div></div>
-      ${ready.includes(key) ? `<button class="gold" data-a="open" data-v="${key}">İnşa et</button>` : ''}</div>`;
+      ${ready.includes(key) ? `<button class="gold" data-a="open" data-v="${key}">${T('İnşa et')}</button>` : ''}</div>`;
   }
 
   function koy() {
-    page('koy', `<canvas id="village" aria-label="Köyün. Bir binaya dokunursan inşa listesi açılır."></canvas>
+    page('koy', `<canvas id="village" aria-label="${T('Köyün. Bir binaya dokunursan inşa listesi açılır.')}"></canvas>
       <section class="sheet">${goalCard()}
       <div class="areas">${L.AREAS.map((a, i) => {
         const open = L.areaOpen(S, i);
-        const need = Object.entries(a.need).map(([k, v]) => `${L.BUILDINGS[k].ad} ${v}`).join(', ');
-        return `<button data-a="area" data-v="${i}" class="area ${i === S.area ? 'on' : ''}" ${open ? '' : 'disabled'}><canvas data-area="${i}"></canvas>${open ? '' : `<span class="lock">${I('kilit')}</span>`}<b>${a.ad}</b>${open ? '' : `<small>${need}</small>`}</button>`;
+        const need = Object.entries(a.need).map(([k, v]) => `${T(L.BUILDINGS[k].ad)} ${v}`).join(', ');
+        return `<button data-a="area" data-v="${i}" class="area ${i === S.area ? 'on' : ''}" ${open ? '' : 'disabled'}><canvas data-area="${i}"></canvas>${open ? '' : `<span class="lock">${I('kilit')}</span>`}<b>${T(a.ad)}</b>${open ? '' : `<small>${need}</small>`}</button>`;
       }).join('')}</div>
-      <button class="main" data-a="trip">${I('balta')}Yola çık</button></section>`);
+      <button class="main" data-a="trip">${I('balta')}${T('Yola çık')}</button></section>`);
     main.querySelectorAll('canvas[data-area]').forEach((cv) => ART.areaThumb(cv, +cv.dataset.area));
     paintVillage();
   }
@@ -106,15 +110,15 @@
 
   actions.trip = () => {
     stop(); app.classList.add('trip'); app.dataset.tab = 'trip'; nav.innerHTML = ''; $('toast').classList.remove('on');
-    main.innerHTML = `<canvas id="world" aria-label="Orman"></canvas>
+    main.innerHTML = `<canvas id="world" aria-label="${T('Orman')}"></canvas>
       <div class="hud">
         <div class="meter hp">${I('can')}<div class="bar"><i id="hpbar"></i></div><b id="hptext"></b></div>
         <div class="meter load">${I('canta')}<div class="bar"><i id="bagbar"></i></div><b id="bagtext"></b></div>
         <div id="loot"></div>
       </div>
-      <span class="where">${L.AREAS[S.area].ad}</span>${soundButton('onmap')}
-      <button class="round home" data-a="home">${I('koy')}<span>Köye dön</span></button>
-      <button class="round dash" id="dash" data-a="dash">${I('atil')}<span>Atıl</span></button>`;
+      <span class="where">${T(L.AREAS[S.area].ad)}</span>${soundButton('onmap')}
+      <button class="round home" data-a="home">${I('koy')}<span>${T('Köye dön')}</span></button>
+      <button class="round dash" id="dash" data-a="dash">${I('atil')}<span>${T('Atıl')}</span></button>`;
     let shown = '';
     const el = { hpbar: $('hpbar'), hptext: $('hptext'), bagbar: $('bagbar'), bagtext: $('bagtext'), loot: $('loot'), dash: $('dash') };
     world = createWorld($('world'), S, {
@@ -133,7 +137,7 @@
         app.classList.remove('full');
         delete S.pend; save(); koy();
         const got = list(bag);
-        toast(dead ? `Yaralandın! Yükün yarısı kaldı ${got}` : `${got ? `Depoya ${got}` : 'Çanta boş döndün'}${list(made) ? ` · köyden ${list(made)}` : ''}`);
+        toast(dead ? T('Yaralandın! Yükün yarısı kaldı {0}', got) : `${got ? T('Depoya {0}', got) : T('Çanta boş döndün')}${list(made) ? ` · ${T('köyden {0}', list(made))}` : ''}`);
       },
     });
     // Atıl düğmesi basar basmaz çalışsın (diğer parmak kumandadayken de)
@@ -142,25 +146,29 @@
   };
   actions.sound = () => {
     S.sessiz = !S.sessiz; SFX.muted = S.sessiz; save();
-    document.querySelectorAll('.sound').forEach((b) => { b.innerHTML = I(S.sessiz ? 'sessiz' : 'ses'); b.setAttribute('aria-label', S.sessiz ? 'Sesi aç' : 'Sesi kapat'); });
+    document.querySelectorAll('.sound').forEach((b) => { b.innerHTML = I(S.sessiz ? 'sessiz' : 'ses'); b.setAttribute('aria-label', T(S.sessiz ? 'Sesi aç' : 'Sesi kapat')); });
+  };
+  actions.lang = () => {
+    S.dil = I18N.lang === 'tr' ? 'en' : 'tr'; setLang(S.dil); save();
+    if (app.dataset.tab === 'koy') koy(); else pages[app.dataset.tab]();
   };
   actions.dash = () => world && world.dash();
   actions.home = () => world && world.leave();
 
   function pazar() {
-    page('pazar', `<div class="scroll"><h2>Pazar</h2><p class="lead">Bir maldan çok satarsan ucuzlar. Fiyatlar her seferden sonra değişir.</p>
+    page('pazar', `<div class="scroll"><h2>${T('Pazar')}</h2><p class="lead">${T('Bir maldan çok satarsan ucuzlar. Fiyatlar her seferden sonra değişir.')}</p>
       ${Object.entries(L.ITEMS).map(([id, it]) => {
         const n = S.depo[id] || 0, m = S.market[id] || 1;
         const trend = m > 1.08 ? ['up', 'pahalı'] : m < 0.92 ? ['down', 'ucuz'] : ['', 'normal'];
-        return `<div class="card"><span class="badge">${I(id)}</span><div class="grow"><b>${it.ad} <small>elinde ${n}</small></b>
-            <div class="price">${I('altin')}${L.price(S, id)} <span class="tag ${trend[0]}">${trend[1]}</span></div></div>
-          <button data-a="sell" data-v="${id}:5" ${n ? '' : 'disabled'}>5 sat</button><button class="gold" data-a="sell" data-v="${id}:999" ${n ? '' : 'disabled'}>Hepsi</button></div>`;
+        return `<div class="card"><span class="badge">${I(id)}</span><div class="grow"><b>${T(it.ad)} <small>${T('elinde {0}', n)}</small></b>
+            <div class="price">${I('altin')}${L.price(S, id)} <span class="tag ${trend[0]}">${T(trend[1])}</span></div></div>
+          <button data-a="sell" data-v="${id}:5" ${n ? '' : 'disabled'}>${T('5 sat')}</button><button class="gold" data-a="sell" data-v="${id}:999" ${n ? '' : 'disabled'}>${T('Hepsi')}</button></div>`;
       }).join('')}</div>`);
   }
   actions.sell = (v) => {
     const [id, n] = v.split(':');
     const got = L.sell(S, id, +n);
-    save(); pazar(); SFX.play('para'); toast(`Satıldı ${I('altin')}+${got}`);
+    save(); pazar(); SFX.play('para'); toast(`${T('Satıldı')} ${I('altin')}+${got}`);
   };
 
   function row(kind, key, def) {
@@ -172,15 +180,15 @@
       return `<span class="chip ${mine >= v ? 'ok' : 'no'}">${I(k)}${v}</span>`;
     }).join('') : '';
     const pips = Array.from({ length: L.MAX }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('');
-    const label = !cost ? 'Tamam' : why && why !== 'Malzeme eksik' ? why : have ? 'Büyüt' : 'Kur';
+    const label = T(!cost ? 'Tamam' : why && why !== 'Malzeme eksik' ? why : have ? 'Büyüt' : 'Kur');
     return `<div class="card build ${why ? '' : 'ready'}" data-row="${key}"><canvas class="thumb" data-kind="${kind}" data-key="${key}" data-lv="${have}"></canvas>
-      <div class="grow"><b>${def.ad}</b><span class="pips" aria-label="Seviye ${have} / ${L.MAX}">${pips}</span><small>${def.not}</small></div>
+      <div class="grow"><b>${T(def.ad)}</b><span class="pips" aria-label="${T('Seviye {0} / {1}', have, L.MAX)}">${pips}</span><small>${T(def.not)}</small></div>
       <div class="foot"><div class="chips">${price}</div><button class="${why ? '' : 'gold'}" data-a="make" data-v="${kind}:${key}" ${why ? 'disabled' : ''}>${label}</button></div></div>`;
   }
   function insa(focus) {
     const old = main.querySelector('.build') ? main.querySelector('.scroll').scrollTop : 0;
-    page('insa', `<div class="scroll"><h2>Binalar</h2>${Object.entries(L.BUILDINGS).map(([k, d]) => row('b', k, d)).join('')}
-      <h2>Aletler</h2>${Object.entries(L.TOOLS).map(([k, d]) => row('t', k, d)).join('')}</div>`);
+    page('insa', `<div class="scroll"><h2>${T('Binalar')}</h2>${Object.entries(L.BUILDINGS).map(([k, d]) => row('b', k, d)).join('')}
+      <h2>${T('Aletler')}</h2>${Object.entries(L.TOOLS).map(([k, d]) => row('t', k, d)).join('')}</div>`);
     main.querySelectorAll('canvas.thumb').forEach((cv) => ART.icon(cv, cv.dataset.kind, cv.dataset.key, +cv.dataset.lv));
     const box = main.querySelector('.scroll');
     box.scrollTop = old;
@@ -195,7 +203,7 @@
     if (!L.make(S, kind, key)) return;
     save(); insa(); SFX.play('insa');
     main.querySelector(`[data-row="${key}"]`).classList.add('built');
-    toast(L.title(S) !== before ? `Artık bir ${L.title(S).toLocaleLowerCase('tr')}!` : 'Hazır!');
+    toast(L.title(S) !== before ? T('Artık bir {0}!', T(L.title(S)).toLocaleLowerCase(I18N.lang)) : T('Hazır!'));
   };
 
   const pages = { koy, pazar, insa: () => insa() };

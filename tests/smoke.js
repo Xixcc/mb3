@@ -6,7 +6,7 @@ const assert = require('assert');
 (async () => {
   const out = process.argv[2] || '.';
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: 'tr-TR' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -99,6 +99,21 @@ const assert = require('assert');
   const b = await page.locator('[data-a="trip"]').boundingBox();
   assert.ok(b.y + b.height <= 640, 'küçük ekranda düğme taşıyor');
   await page.screenshot({ path: `${out}/kucuk.png` });
+  // İngilizce: düğmeyle geçiş kalıcı; ekranlarda Türkçe metin kalmıyor
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.click('#top .lang');
+  const turkish = /[çğışöüÇĞİŞÖÜ]|Odun|Pazar|Kur\b/;
+  for (const tab of ['koy', 'pazar', 'insa']) {
+    await page.click(`#nav [data-v="${tab}"]`);
+    const text = await page.evaluate(() => document.getElementById('app').innerText);
+    assert.ok(!turkish.test(text), `${tab}: ${text.match(turkish)}`);
+    await page.screenshot({ path: `${out}/en-${tab}.png` });
+  }
+  await page.reload();
+  assert.strictEqual(await page.evaluate(() => document.documentElement.lang), 'en', 'dil korunmadı');
+  const us = await browser.newPage({ locale: 'en-US' });
+  await us.goto('file://' + path.resolve(__dirname, '../index.html'));
+  assert.strictEqual(await us.evaluate(() => document.documentElement.lang), 'en', 'telefon dili izlenmiyor');
   console.log('Tamam: yürüdü, kesti, avlandı, kurdu, sattı, hata yok.');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

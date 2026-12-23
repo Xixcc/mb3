@@ -27,6 +27,7 @@ button.gold,button.main{background:var(--gold)}
 
 #main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 
+#top .lang{min-height:40px;width:40px;padding:0;font-size:14px}
 #top .sound{min-height:40px;width:42px;padding:0;font-size:15px}
 .sound.onmap{position:absolute;top:calc(48px + env(safe-area-inset-top));right:9px;width:42px;min-height:40px;padding:0;font-size:15px}
 

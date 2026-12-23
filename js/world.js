@@ -89,7 +89,7 @@
           floats.push({ x, y: y - 34 - (got.length - 1) * 18, text: `+${take}`, icon: id, life: 1.1 });
         }
       }
-      if (!got.length) floats.push({ x, y: y - 34, text: 'Çanta dolu', life: 1.1 });
+      if (!got.length) floats.push({ x, y: y - 34, text: T('Çanta dolu'), life: 1.1 });
       buzz(25);
       if (got.length) SFX.play('topla');
     }
@@ -193,7 +193,7 @@
       const want = view();
       if (!cam || Math.hypot(want.x - cam.x, want.y - cam.y) > 90) cam = want;
       else { const e = 1 - Math.exp(-dt * 9); cam.x += (want.x - cam.x) * e; cam.y += (want.y - cam.y) * e; }
-      if (total() >= st.cap && t - warned > 6) { warned = t; hooks.message('Çanta dolu: köye dön'); }
+      if (total() >= st.cap && t - warned > 6) { warned = t; hooks.message(T('Çanta dolu: köye dön')); }
       for (const f of floats) { f.life -= dt; f.y -= 24 * dt; }
       while (floats.length && floats[0].life <= 0) floats.shift();
       hooks.hud({ hp: Math.max(0, me.hp), max: st.hp, n: total(), cap: st.cap, bag, cd: Math.max(0, dashCd) / DASH_CD });
@@ -281,7 +281,7 @@
       }
       A.dot(c, kx, ky + 3, 23, 'rgba(30,20,10,.45)'); A.dot(c, kx, ky, 23, '#7a4a26'); A.dot(c, kx, ky, 19, '#c8905a'); A.dot(c, kx, ky - 5, 11, 'rgba(255,240,205,.45)');
       c.globalAlpha = 1;
-      if (t < 7) { c.font = '800 15px "Baloo 2", system-ui'; label('Sürükle ya da hedefe dokun', VW / 2, VH - 140); }
+      if (t < 7) { c.font = '800 15px "Baloo 2", system-ui'; label(T('Sürükle ya da hedefe dokun'), VW / 2, VH - 140); }
     }
 
     let raf = requestAnimationFrame(function frame(now) {

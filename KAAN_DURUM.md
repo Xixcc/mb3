@@ -19,6 +19,8 @@ Son güncelleme: 2026-12-23
 - Denge: oyunun bitiş süresi oyuncuyla ölçülmedi | Kaynak: Kaan
 - Mağaza paketi (uygulamaya sarma), gizlilik metni, yaş derecelendirmesi | Kaynak: Kaan / Burak
 
+- İngilizce eklendi (telefonda denenecek); yabancı market için ad, ekran görüntüsü, gizlilik metni | Kaynak: Kaan / Burak
+
 ## V1.1 backlog
 
 - Köye baskın (surun işe yarayacağı savunma) | Erteleme gerekçesi: önce mevcut döngü telefonda denenmeli

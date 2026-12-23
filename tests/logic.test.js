@@ -66,3 +66,17 @@ test('boş çantayla beklemek üretim vermez', () => {
   L.returnHome(s, { odun: 6 }, 60);
   assert.strictEqual(s.depo.odun, 15);
 });
+
+test('her oyun metninin İngilizcesi var', () => {
+  const { EN } = require('../js/i18n.js');
+  const names = [...Object.values(L.ITEMS), ...Object.values(L.BUILDINGS), ...Object.values(L.TOOLS), ...L.AREAS]
+    .flatMap((d) => [d.ad, d.not].filter(Boolean));
+  const s = L.newState();
+  for (let lv = 0; lv <= 30; lv++) { s.b.ev = lv; names.push(L.title(s)); }
+  const fs = require('fs'), path = require('path');
+  for (const f of ['ui.js', 'world.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
+    names.push(...[...src.matchAll(/\bT\('([^']+)'/g)].map((m) => m[1]));
+  }
+  assert.deepStrictEqual(names.filter((n) => EN[n] === undefined), []);
+});
