@@ -14,7 +14,8 @@ Son güncelleme: 2026-12-23
 
 ## Bekleyenler (çıkıştan önce)
 
-- "Ocakbaşı" adı için marka kontrolü (kısa web aramasında aynı adlı mobil oyun görülmedi; bu marka araştırması değil) | Kaynak: Kaan
+- "Ocakbaşı" ve "Emberstead" için marka sicili kontrolü (USPTO, EUIPO, TÜRKPATENT) | Kaynak: Kaan
+  - Not: kısa web aramasında aynı adlı mobil oyun görülmedi; bu marka araştırması değil
 - Gerçek telefonda akıcılık, ısınma ve dokunmatik kontrol testi | Kaynak: Kaan
 - Denge: oyunun bitiş süresi oyuncuyla ölçülmedi | Kaynak: Kaan
 - Mağaza paketi (uygulamaya sarma), gizlilik metni, yaş derecelendirmesi | Kaynak: Kaan / Burak
@@ -29,6 +30,7 @@ Son güncelleme: 2026-12-23
 
 ## Kararlar
 
+- 2026-12-23 | Yurt dışında ad "Emberstead", Türkiye'de "Ocakbaşı" | "Hearthside" adında aynı türde bir mobil oyun var
 - 2026-12-23 | Oyunun adı "Ocakbaşı" | "Yurt-Kur", Kredi ve Yurtlar Kurumu'nun kısaltması
 
 ## Tamamlananlar

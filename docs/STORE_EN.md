@@ -1,7 +1,6 @@
 # English store listing (draft)
 
-Name: Ocakbaşı. For markets outside Turkey a name such as "Hearthside" may be easier to read and say
-(not decided; no trademark search done).
+Name: Emberstead (in Turkey the game is called Ocakbaşı). No trademark registry search done yet.
 
 Short description: Chop, hunt and build: grow one campfire into a city, with one thumb.
 
